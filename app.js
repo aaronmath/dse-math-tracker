@@ -4228,3 +4228,76 @@ onId("classRoster", "click", e => {
   save();
   showView("ability");
 });
+
+function scrollSources() {
+  if (currentView === "timer") return ["timerPaper", "timerYear"];
+  if (currentView === "ability") return ["weakPaper", null];
+  if (currentView === "mc") return ["mcSeries", "mcYear"];
+  if (currentView === "items") return ["itemPaper", "itemYear"];
+  if (currentView === "class") return ["classPaper", "classYear"];
+  if (currentView === "cutoffs") return ["cutChartKind", null];
+  if (currentView === "grades") return [null, null];
+  return ["paper", "jump"];
+}
+function fillScrollSelect(destId, srcId) {
+  const dest = document.getElementById(destId);
+  const lab = dest.parentElement;
+  if (!srcId) { lab.hidden = true; return; }
+  lab.hidden = false;
+  if (srcId === "jump") {
+    const years = yearsDesc().filter(y => visQs(y, allQs(currentPaper, y)).length);
+    dest.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join("");
+    if (!years.includes(+dest.value) && years.length) dest.value = years[0];
+    return;
+  }
+  const src = document.getElementById(srcId);
+  if (!src) { lab.hidden = true; return; }
+  dest.innerHTML = src.innerHTML;
+  dest.value = src.value;
+}
+function paintScrollBar() {
+  const src = document.getElementById("profile");
+  const dest = document.getElementById("scrollProfile");
+  if (!src || !dest) return;
+  dest.innerHTML = src.innerHTML;
+  dest.value = src.value;
+  const [paperId, yearId] = scrollSources();
+  fillScrollSelect("scrollPaper", paperId);
+  fillScrollSelect("scrollYear", yearId);
+}
+function pushScrollSelect(srcId, value) {
+  const src = document.getElementById(srcId);
+  if (!src) return;
+  src.value = value;
+  src.dispatchEvent(new Event("change"));
+}
+document.getElementById("scrollProfile").onchange = e => {
+  pushScrollSelect("profile", e.target.value);
+};
+document.getElementById("scrollPaper").onchange = e => {
+  const [paperId] = scrollSources();
+  if (currentView === "class") {
+    prefs.classPaper = e.target.value;
+    prefs.classAxis = "";
+    prefs.classTopic = "";
+    prefs.classPart = "";
+    prefs.classLow = false;
+    savePrefs();
+    renderClassPage();
+    return;
+  }
+  pushScrollSelect(paperId, e.target.value);
+  if (currentView === "tracker") paintScrollBar();
+};
+document.getElementById("scrollYear").onchange = e => {
+  if (currentView === "tracker") { scrollToYear(+e.target.value); return; }
+  pushScrollSelect(scrollSources()[1], e.target.value);
+};
+function syncScrollBar() {
+  const on = window.matchMedia("(max-width: 720px)").matches && window.scrollY > 48;
+  if (document.body.classList.contains("nav-compact") === on) return;
+  document.body.classList.toggle("nav-compact", on);
+  if (on) paintScrollBar();
+}
+window.addEventListener("scroll", () => { syncScrollBar(); }, { passive: true });
+window.addEventListener("resize", syncScrollBar);

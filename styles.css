@@ -478,6 +478,7 @@ textarea { width: 100%; min-height: 80px; font: inherit; border-radius: 10px; bo
 #selCount { min-width: 72px; }
 #hitBtn { display: none; }
 #hitBtn:not([hidden]) { display: inline-flex; }
+#scrollBar { display: none; }
 @media (max-width: 720px) {
   .stats { grid-template-columns: 1fr; }
   .timer-clock { font-size: 40px; }
@@ -495,6 +496,20 @@ textarea { width: 100%; min-height: 80px; font: inherit; border-radius: 10px; bo
     border-bottom: 1px solid var(--line);
     padding-bottom: 8px;
   }
+  body.nav-compact .tabs,
+  body.nav-compact #trackerTheme,
+  body.nav-compact #mcBar { position: static; }
+  body.nav-compact #scrollBar {
+    display: flex; position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+    gap: 6px; align-items: center; padding: 8px 10px;
+    background: rgba(244,241,234,.96); border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(12px);
+  }
+  #scrollBar label {
+    display: flex; align-items: center; gap: 4px; margin: 0;
+    font-size: 12px; min-width: 0; flex: 1;
+  }
+  #scrollBar select { min-width: 0; width: 100%; height: 34px; padding: 4px 6px; }
   .focus-card.sticky-focus { top: 150px; }
   .year-block { scroll-margin-top: 180px; }
 }
