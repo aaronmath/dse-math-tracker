@@ -407,7 +407,9 @@ function subRowsHtml(people, paper, year) {
   const src = paper === "m2" ? ((window.M2_TOPICS && M2_TOPICS.items) || []) : ((window.P1_TOPICS && P1_TOPICS.items) || []);
   const items = src.filter(function (x) { return x.y === year; });
   if (!items.length) return "<p class=\"hint\">呢年未有分題表。</p>";
-  const body = items.map(function (it) {
+  const gap = prefs.classSubGap === "low" || prefs.classSubGap === "high" ? prefs.classSubGap : "all";
+  const minOn = !!prefs.classSubMin;
+  const rows = items.map(function (it) {
     const vals = [];
     people.forEach(function (name) {
       const pts = (getCellOf(db.profiles[name], paper, year, it.q).pts) || {};
@@ -420,12 +422,31 @@ function subRowsHtml(people, paper, year) {
     const full = +it.marks || 0;
     const rate = avg != null && full ? avg / full : null;
     const hkRate = hk != null && full ? hk / full : null;
-    return "<tr><td>" + esc(it.sub) + "</td><td>" + esc(it.topic || "") + "</td><td class=\"" + (rate == null ? "" : bandClass(rate * 100)) + "\">" +
-      (avg == null ? "—" : Math.round(avg * 10) / 10) + "／" + full + gapBarHtml(rate, hkRate) + "</td><td>" +
-      (hk == null ? "—" : Math.round(hk * 10) / 10) + "</td><td>" + vals.length + "／" + people.length + "</td></tr>";
+    return { it: it, vals: vals, avg: avg, hk: hk, full: full, rate: rate, hkRate: hkRate };
+  }).filter(function (r) {
+    if (minOn && r.vals.length < 3) return false;
+    if (gap === "all") return true;
+    if (r.rate == null || r.hkRate == null) return false;
+    return gap === "low" ? r.rate < r.hkRate : r.rate > r.hkRate;
+  });
+  if (gap === "low") rows.sort(function (a, b) { return (b.hkRate - b.rate) - (a.hkRate - a.rate); });
+  if (gap === "high") rows.sort(function (a, b) { return (b.rate - b.hkRate) - (a.rate - a.hkRate); });
+  const chips = "<div class=\"chip-row sub-gap\">" +
+    [["all", "全部"], ["low", "低過全港"], ["high", "高過全港"]].map(function (pair) {
+      return "<button type=\"button\" class=\"chip" + (gap === pair[0] ? " on" : "") + "\" data-sub-gap=\"" + pair[0] + "\">" + pair[1] + "</button>";
+    }).join("") +
+    "<button type=\"button\" class=\"ghost" + (minOn ? " on-toggle" : "") + "\" data-sub-min=\"1\">已入分 ≥3　" + (minOn ? "開" : "關") + "</button></div>";
+  const lab = gap === "low" ? "低過全港" : gap === "high" ? "高過全港" : "列出";
+  const note = lab + " " + rows.length + " 題" + (minOn ? " · 已入分 ≥3" : "") + "。未入分唔當 0。棒：右高全港，左低全港。";
+  const body = rows.map(function (r) {
+    return "<tr><td>" + esc(r.it.sub) + "</td><td>" + esc(r.it.topic || "") + "</td><td class=\"" + (r.rate == null ? "" : bandClass(r.rate * 100)) + "\">" +
+      (r.avg == null ? "—" : Math.round(r.avg * 10) / 10) + "／" + r.full + gapBarHtml(r.rate, r.hkRate) + "</td><td>" +
+      (r.hk == null ? "—" : Math.round(r.hk * 10) / 10) + "</td><td>" + r.vals.length + "／" + people.length + "</td></tr>";
   }).join("");
-  return "<div class=\"class-chart\"><h3>" + year + " 分題得分</h3><div style=\"overflow:auto\"><table class=\"data-table\"><thead><tr><th>分題</th><th>課題</th><th>班平均</th><th>全港平均</th><th>已入分</th></tr></thead><tbody>" +
-    body + "</tbody></table></div><p class=\"hint\">未入分唔當 0。棒：右高全港，左低全港。</p></div>";
+  const table = rows.length
+    ? "<div style=\"overflow:auto\"><table class=\"data-table\"><thead><tr><th>分題</th><th>課題</th><th>班平均</th><th>全港平均</th><th>已入分</th></tr></thead><tbody>" + body + "</tbody></table></div>"
+    : "<p class=\"hint\">未有符合的分題。</p>";
+  return "<div class=\"class-chart\"><h3>" + year + " 分題得分</h3>" + chips + table + "<p class=\"hint\">" + note + "</p></div>";
 }
 function classChartsHtml(people, paper, year, statsHtml) {
   const misses = missRows(people, paper, year);
@@ -1020,6 +1041,24 @@ function renderItemYear(focusSec) {
         })
         .catch(function () { askBox({ notice: true, text: "示範班載入失敗，請再試。" }); });
     };
+  }
+  const scoreBox = document.getElementById("classScores");
+  if (scoreBox && !scoreBox.dataset.subBound) {
+    scoreBox.dataset.subBound = "1";
+    scoreBox.addEventListener("click", function (e) {
+      const gapBtn = e.target.closest("[data-sub-gap]");
+      if (gapBtn) {
+        prefs.classSubGap = gapBtn.dataset.subGap;
+        savePrefs();
+        renderClassPage();
+        return;
+      }
+      if (e.target.closest("[data-sub-min]")) {
+        prefs.classSubMin = !prefs.classSubMin;
+        savePrefs();
+        renderClassPage();
+      }
+    });
   }
   const classPaper = document.getElementById("classPaperChips");
   if (classPaper && !classPaper.dataset.bound) {
