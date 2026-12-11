@@ -961,7 +961,7 @@ function renderItemYear(focusSec) {
       return "<h3 class=\"sec-title\">" + title + "（" + list.length + "）</h3>" +
         (list.length ? "<table class=\"data-table\"><thead><tr><th>部</th><th>課題</th><th>平均命中率</th></tr></thead><tbody>" +
           list.map(function (r) {
-            return "<tr class=\"" + bandClass(r.avg) + "\"><td>" + r.part + "</td><td>" + esc(r.topic) + "</td><td>" + Math.round(r.avg) + "%</td></tr>";
+            return "<tr class=\"" + bandClass(r.avg) + "\"><td>" + (typeof sectionLabel === "function" ? sectionLabel(r.part) : r.part) + "</td><td>" + esc(typeof topicLabel === "function" ? topicLabel(r.topic) : r.topic) + "</td><td>" + Math.round(r.avg) + "%</td></tr>";
           }).join("") + "</tbody></table>" : "<p class=\"hint\">無</p>");
     };
     document.getElementById("itemYearView").innerHTML = rows.length
@@ -993,7 +993,7 @@ function renderItemYear(focusSec) {
   let html = "";
   order.forEach(function (g) {
     const list = groups[g] || [];
-    html += "<div class=\"year-block\" id=\"item-sec-" + g + "\"><div class=\"year-head\"><b>" + g + "</b></div>" +
+    html += "<div class=\"year-block\" id=\"item-sec-" + g + "\"><div class=\"year-head\"><b>" + (typeof sectionLabel === "function" ? sectionLabel(g) : g) + "</b></div>" +
       "<table class=\"data-table\"><thead><tr><th>題</th><th>滿分</th><th>平均分</th>" + (showT ? "<th>課題</th>" : "") + "</tr></thead><tbody>";
     list.forEach(function (p) {
       const topic = showT ? (paper === "m2" ? m2TopicForSub(year, p.q) : p1TopicForSub(year, p.q)) : "";

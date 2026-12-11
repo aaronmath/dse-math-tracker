@@ -346,7 +346,7 @@
   function colHtml(from, to, d, year) {
     let html = "";
     for (let q = from; q <= to; q++) {
-      if (q === 31) html += `<div class="mc-sec">乙部</div>`;
+      if (q === 31) html += `<div class="mc-sec">${sectionLabel("乙部")}</div>`;
       html += rowHtml(q, d, year);
     }
     return html;
@@ -493,8 +493,8 @@
     const bits = [];
     if (mcUi.topic) bits.push(window.topicLabel ? topicLabel(topicOn[1]) : topicOn[1]);
     else if (axisOn) bits.push(typeof axisLabel === "function" ? axisLabel(axisOn.name) : axisOn.name.replace("　", " "));
-    else if (mcUi.sec === "A") bits.push("甲部");
-    else if (mcUi.sec === "B") bits.push("乙部");
+    else if (mcUi.sec === "A") bits.push(sectionLabel("甲部"));
+    else if (mcUi.sec === "B") bits.push(sectionLabel("乙部"));
     if (mcUi.status !== "") bits.push(["未標", "唔識", "一般", "已掌握"][+mcUi.status] || "");
     if (mcUi.paper) bits.push({ ok: "答對", bad: "答錯", guess: "撞", blank: "留空" }[mcUi.paper] || "");
     const watch = bits.filter(Boolean).join(" · ");
@@ -583,8 +583,8 @@
           <button type="button" class="${ink === "k" ? "on" : ""}" data-mc-pen="k">黑筆</button>
           <button type="button" class="${ink === "b" ? "on pen-b" : ""}" data-mc-pen="b">藍筆</button>
         </div>
-        <button type="button" class="ghost" data-mc-least="A">甲部空白撞最少</button>
-        <button type="button" class="ghost" data-mc-least="B">乙部空白撞最少</button>
+        <button type="button" class="ghost" data-mc-least="A">${sectionLabel("甲部")}空白撞最少</button>
+        <button type="button" class="ghost" data-mc-least="B">${sectionLabel("乙部")}空白撞最少</button>
       </div>
       <p class="hint">黑筆＝有信心。藍筆＝撞。再撳同一格就清走。${mcUi.leastMsg ? " " + esc(mcUi.leastMsg) + "。" : ""}${year ? "" : "揀年份先可以對答案同寫入。"}</p>
       <div class="mc-sheet">
@@ -660,7 +660,7 @@
     const d = draft();
     const from = part === "A" ? 1 : 31;
     const to = part === "A" ? 30 : 45;
-    const name = part === "A" ? "甲部" : "乙部";
+    const name = sectionLabel(part === "A" ? "甲部" : "乙部");
     const t = tally(d, from, to);
     if (!t.black) { askBox({ notice: true, text: name + "還沒有黑筆，唔會自動撞。" }); return; }
     if (!t.blanks.length) { askBox({ notice: true, text: name + "冇空白題。" }); return; }

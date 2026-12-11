@@ -359,6 +359,12 @@ function topicOf(year, q) {
 }
 function p1Items() { return (window.P1_TOPICS && P1_TOPICS.items) || []; }
 function p1PartOfSec(sec) { return sec === "乙" || sec === "乙部" ? "乙" : "甲"; }
+function sectionLabel(name) {
+  const raw = String(name || "");
+  if (typeof prefs === "undefined" || prefs.lang !== "en") return raw;
+  const map = { "甲一": "A1", "甲二": "A2", "乙部": "B", "乙": "B", "甲部": "A", "甲": "A" };
+  return map[raw] || raw;
+}
 function p1Subs(y, q) { return p1Items().filter(x => x.y === y && x.q === q); }
 function p1MainTopic(y, q) {
   const subs = p1Subs(y, q);
@@ -639,7 +645,7 @@ function renderGrid() {
     const secHtml = secs.map((sec, i) => {
       const cells = sec.qs.map(q => cellHtml(y, q)).join("");
       return `${i ? '<div class="split"></div>' : ""}
-        <div class="sec-wrap"><span class="sec-lab">${sec.name} ${sec.qs[0]}${sec.qs.length > 1 ? "–" + sec.qs[sec.qs.length - 1] : ""}</span>
+        <div class="sec-wrap"><span class="sec-lab">${sectionLabel(sec.name)} ${sec.qs[0]}${sec.qs.length > 1 ? "–" + sec.qs[sec.qs.length - 1] : ""}</span>
         <div class="sec">${cells}</div></div>`;
     }).join("");
     const sc = getScore(currentPaper, y);
@@ -669,7 +675,7 @@ function renderGrid() {
         <button class="ghost${yOn ? " on-toggle" : ""}" data-pick="year">${pickLab(yOn, "呢年")}</button>
         ${secs.map(sec => {
           const on = sec.qs.length && sec.qs.every(q => selected.has(y + ":" + q));
-          return `<button class="ghost${on ? " on-toggle" : ""}" data-pick="sec" data-from="${sec.qs[0]}" data-to="${sec.qs[sec.qs.length - 1]}">${pickLab(on, sec.name)}</button>`;
+          return `<button class="ghost${on ? " on-toggle" : ""}" data-pick="sec" data-from="${sec.qs[0]}" data-to="${sec.qs[sec.qs.length - 1]}">${pickLab(on, sectionLabel(sec.name))}</button>`;
         }).join("")}
         ${hitBtn}
       </div>
@@ -697,7 +703,7 @@ function renderSummary() {
     });
   }
   document.getElementById("summary").innerHTML =
-    `甲部未穩 ${aWeak} · 其餘未穩 ${bWeak} · 有筆記／標籤 ${notes} 題`;
+    `${sectionLabel("甲部")}未穩 ${aWeak} · 其餘未穩 ${bWeak} · 有筆記／標籤 ${notes} 題`;
 }
 function cellTopicBits(paper, y, q) {
   if (paper === "p1") {
@@ -1580,7 +1586,7 @@ function mcCard(year, rec, extra, picked, series) {
   const sk = series === "ce" ? "" : syllKind("p2", +year || year, rec.q);
   const tag = sk === "old" ? "舊課程" : sk === "part" ? "部分舊課程" : "";
   const pct = rec.pct == null ? "—" : rec.pct + "%";
-  const part = series === "ce" ? "" : (rec.q <= 30 ? " · 甲" : " · 乙");
+  const part = series === "ce" ? "" : (rec.q <= 30 ? " · " + sectionLabel("甲") : " · " + sectionLabel("乙"));
   const on = picked === rec.q ? " pick" : "";
   return `<div class="qcard ${b}${on}${sk ? " " + (sk === "old" ? "syll-old" : "syll-part") : ""}" data-q="${rec.q}" data-y="${year}"><small>${extra || ""}Q${rec.q}${part}${tag ? " · " + tag : ""}</small><b>${rec.ans || "?"}</b><small>${pct}</small>${t ? `<small>${esc(typeof topicLabel === "function" ? topicLabel(t) : t)}</small>` : ""}</div>`;
 }
@@ -1589,7 +1595,7 @@ function focusHtml(series, year, rec, hide) {
   const t = series === "dse" ? (topicOf(+year, rec.q) || "未分類") : "";
   const sk = series === "dse" ? syllKind("p2", +year, rec.q) : "";
   const syllLab = sk === "old" ? "　·　舊課程" : sk === "part" ? "　·　部分舊課程" : "";
-  const part = series === "ce" ? "" : (rec.q <= 30 ? "甲部" : "乙部");
+  const part = series === "ce" ? "" : sectionLabel(rec.q <= 30 ? "甲部" : "乙部");
   const pctLine = rec.pct == null ? "未有命中率" : `全港命中率 ${rec.pct}%`;
   const bar = rec.pct == null ? "" : `<div class="focus-bar"><i style="width:${rec.pct}%"></i></div>`;
   const markOn = series === "dse" && /^\d+$/.test(String(year));
@@ -1629,7 +1635,7 @@ function renderMcYear() {
   document.getElementById("mcResult").innerHTML = `<div class="${hide ? "hide-ans" : ""}">
     ${focusHtml(series, year, focus, hide)}
     <div class="sec-title">${year}　${rows.length} 題</div>
-    ${isCE ? block("題目", a) : block("甲部 Q1–30", a) + block("乙部 Q31–45", b)}
+    ${isCE ? block("題目", a) : block(sectionLabel("甲部") + " Q1–30", a) + block(sectionLabel("乙部") + " Q31–45", b)}
     ${block("命中率 ≥ 60%", easy)}
     ${block("命中率 41%–59%", mid)}
     ${block("命中率 ≤ 40%", hard)}
@@ -1673,7 +1679,7 @@ function renderMcTopic() {
   document.getElementById("mcResult").innerHTML = `<div class="${hide ? "hide-ans" : ""}">
     ${focusHtml("dse", picked ? picked.y : recs[0] && recs[0].year, focusRec, hide)}
     <div class="sec-title">${esc(typeof topicLabel === "function" ? topicLabel(topic) : topic)}</div>
-    ${block("甲部", a)}${block("乙部", b)}
+    ${block(sectionLabel("甲部"), a)}${block(sectionLabel("乙部"), b)}
     ${block("命中率 ≥ 60%", easy)}${block("命中率 41%–59%", mid)}${block("命中率 ≤ 40%", hard)}
   </div>`;
 }
@@ -1802,7 +1808,7 @@ function renderItemMulti() {
   let html = `<table class="data-table"><thead><tr><th class="sticky-col">分部</th>${YEARS.slice().reverse().map(y => `<th>${y}</th>`).join("")}</tr></thead><tbody>`;
   keys.forEach(([k, lab]) => {
     const full = sectionFull(paper, k);
-    html += `<tr><th class="sticky-col">${lab}（${full}）</th>`;
+    html += `<tr><th class="sticky-col">${sectionLabel(lab)}（${full}）</th>`;
     YEARS.slice().reverse().forEach(y => {
       const mean = sectionMean(paper, y, k);
       const pct = mean == null ? null : mean / full * 100;
@@ -1866,7 +1872,7 @@ function renderItemYear(focusSec) {
   let html = "";
   order.forEach(g => {
     const list = groups[g] || [];
-    html += `<div class="year-block" id="item-sec-${g}"><div class="year-head"><b>${g}</b></div>
+    html += `<div class="year-block" id="item-sec-${g}"><div class="year-head"><b>${sectionLabel(g)}</b></div>
       <table class="data-table"><thead><tr><th>題</th><th>滿分</th><th>平均分</th>${showT ? "<th>課題</th>" : ""}</tr></thead><tbody>`;
     list.forEach(p => {
       const topic = showT ? p1TopicForSub(year, p.q) : "";

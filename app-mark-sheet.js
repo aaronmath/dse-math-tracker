@@ -140,7 +140,8 @@
     return "#c48a3a";
   }
   function secLabel(paper, name) {
-    return paper === "p1" && name === "乙" ? "乙部" : name;
+    const raw = paper === "p1" && name === "乙" ? "乙部" : name;
+    return typeof sectionLabel === "function" ? sectionLabel(raw) : raw;
   }
   function secStats(paper, year) {
     const map = new Map();
