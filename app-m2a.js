@@ -33,14 +33,14 @@ var TOPIC_EN = {
   "向量簡介": "Introduction to vectors", "向量的應用": "Applications of vectors"
 };
 var AXIS_EN = {
-  "甲　數與代數": "甲 Number and Algebra",
-  "甲　度量圖形": "甲 Measures and Figures",
-  "甲　坐標幾何": "甲 Coordinate Geometry",
-  "甲　統計與概率": "甲 Statistics and Probability",
-  "乙　數與代數": "乙 Number and Algebra",
-  "乙　圖形與幾何": "乙 Geometry",
-  "乙　坐標幾何": "乙 Coordinate Geometry",
-  "乙　統計與概率": "乙 Statistics and Probability",
+  "甲　數與代數": "A Number and Algebra",
+  "甲　度量圖形": "A Measures and Figures",
+  "甲　坐標幾何": "A Coordinate Geometry",
+  "甲　統計與概率": "A Statistics and Probability",
+  "乙　數與代數": "B Number and Algebra",
+  "乙　圖形與幾何": "B Geometry",
+  "乙　坐標幾何": "B Coordinate Geometry",
+  "乙　統計與概率": "B Statistics and Probability",
   "基礎知識": "Foundation",
   "三角學": "Trigonometry",
   "微分": "Differentiation",

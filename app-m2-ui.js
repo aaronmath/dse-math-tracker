@@ -3,7 +3,25 @@ function classPaperId() {
   return prefs.classPaper === "p2" || prefs.classPaper === "m1" || prefs.classPaper === "m2" ? prefs.classPaper : "p1";
 }
 
+function hkSpanYears() {
+  return prefs.hkSpan === "5" ? YEARS.slice(-5) : null;
+}
+function hkSpanLabel() {
+  const ys = hkSpanYears();
+  return ys ? ys[0] + "–" + ys[ys.length - 1] : "2012–2026";
+}
+function hkSpanItems(items) {
+  const ys = hkSpanYears();
+  if (!ys) return items;
+  const list = items.filter(function (x) { return ys.indexOf(+x.y) >= 0; });
+  const qs = {};
+  list.forEach(function (x) { qs[x.y + ":" + x.q] = 1; });
+  if (Object.keys(qs).length < 2) return [];
+  return list;
+}
 function axisHkFromItems(items, paper) {
+  items = hkSpanItems(items);
+  if (!items.length) return null;
   if (paper === "p2") {
     const hk = [];
     items.forEach(function (x) {
@@ -18,6 +36,17 @@ function axisHkFromItems(items, paper) {
     if (x.hk != null && x.hk !== "" && m) { hkSum += Number(x.hk); hkW += m; }
   });
   return hkW ? hkSum / hkW : null;
+}
+function paintHkSpan() {
+  const on = prefs.hkSpan === "5" ? "5" : "all";
+  const note = hkSpanLabel();
+  document.querySelectorAll(".hk-span").forEach(function (box) {
+    box.querySelectorAll("[data-hk-span]").forEach(function (btn) {
+      btn.classList.toggle("on", btn.dataset.hkSpan === on);
+    });
+    const n = box.querySelector(".hk-span-note");
+    if (n) n.textContent = note;
+  });
 }
 
 function paintMetricButtons() {
@@ -439,7 +468,7 @@ function subRowsHtml(people, paper, year) {
   const lab = gap === "low" ? "低過全港" : gap === "high" ? "高過全港" : "列出";
   const note = lab + " " + rows.length + " 題" + (minOn ? " · 已入分 ≥3" : "") + "。未入分唔當 0。棒：右高全港，左低全港。";
   const body = rows.map(function (r) {
-    return "<tr><td>" + esc(r.it.sub) + "</td><td>" + esc(r.it.topic || "") + "</td><td class=\"" + (r.rate == null ? "" : bandClass(r.rate * 100)) + "\">" +
+    return "<tr><td>" + esc(r.it.sub) + "</td><td>" + esc(topicLabel(r.it.topic || "")) + "</td><td class=\"" + (r.rate == null ? "" : bandClass(r.rate * 100)) + "\">" +
       (r.avg == null ? "—" : Math.round(r.avg * 10) / 10) + "／" + r.full + gapBarHtml(r.rate, r.hkRate) + "</td><td>" +
       (r.hk == null ? "—" : Math.round(r.hk * 10) / 10) + "</td><td>" + r.vals.length + "／" + people.length + "</td></tr>";
   }).join("");
@@ -448,6 +477,116 @@ function subRowsHtml(people, paper, year) {
     : "<p class=\"hint\">未有符合的分題。</p>";
   return "<div class=\"class-chart\"><h3>" + year + " 分題得分</h3>" + chips + table + "<p class=\"hint\">" + note + "</p></div>";
 }
+function paperShort(paper) {
+  return paper === "p1" ? "卷一" : paper === "p2" ? "卷二" : paper === "m2" ? "M2" : "M1";
+}
+function topWrongTag(people, paper, year, q) {
+  const counts = {};
+  people.forEach(function (name) {
+    const c = getCellOf(db.profiles[name], paper, year, q);
+    if ((c.s || 0) !== 1) return;
+    (c.tags || []).forEach(function (t) { counts[t] = (counts[t] || 0) + 1; });
+  });
+  const best = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; })[0];
+  return best ? tagName(best) : "";
+}
+var remedyCopyText = "";
+function remedyHtml(people, paper, year) {
+  if (paper !== "p1" && paper !== "m2") return "";
+  const src = paper === "m2" ? ((window.M2_TOPICS && M2_TOPICS.items) || []) : ((window.P1_TOPICS && P1_TOPICS.items) || []);
+  const items = src.filter(function (x) { return x.y === year; });
+  const rows = items.map(function (it) {
+    if (prefs.classTopic && (it.topic !== prefs.classTopic || (paper !== "m2" && prefs.classPart && p1PartOfSec(it.sec) !== prefs.classPart))) return null;
+    const vals = [];
+    people.forEach(function (name) {
+      const pts = (getCellOf(db.profiles[name], paper, year, it.q).pts) || {};
+      if (pts[it.sub] == null || pts[it.sub] === "") return;
+      const v = +pts[it.sub];
+      if (Number.isFinite(v)) vals.push(v);
+    });
+    if (vals.length < 3) return null;
+    const avg = vals.reduce(function (a, b) { return a + b; }, 0) / vals.length;
+    const hk = it.hk == null || it.hk === "" ? null : +it.hk;
+    const full = +it.marks || 0;
+    if (!full || hk == null) return null;
+    const rate = avg / full, hkRate = hk / full;
+    if (rate >= hkRate) return null;
+    return { it: it, vals: vals, avg: avg, hk: hk, full: full, rate: rate, hkRate: hkRate, tag: topWrongTag(people, paper, year, it.q) };
+  }).filter(Boolean).sort(function (a, b) { return (b.hkRate - b.rate) - (a.hkRate - a.rate); }).slice(0, 6);
+  const head = rows.length
+    ? "下節先做：" + year + " " + paperShort(paper) + " " + rows[0].it.sub + " " + topicLabel(rows[0].it.topic) + "，班 " + Math.round(rows[0].rate * 100) + "%　全港 " + Math.round(rows[0].hkRate * 100) + "%，已入 " + rows[0].vals.length + " 人"
+    : "未有低過全港、且已入分 ≥3 的題。";
+  const lines = rows.map(function (r, i) {
+    return (i + 1) + ". " + year + " " + paperShort(paper) + " " + r.it.sub + " " + topicLabel(r.it.topic) + "　班 " + Math.round(r.rate * 100) + "%　全港 " + Math.round(r.hkRate * 100) + "%";
+  });
+  remedyCopyText = rows.length ? "下節練習\n" + lines.join("\n") : "";
+  const body = rows.map(function (r) {
+    const tag = r.tag ? "<div class=\"remedy-tag\">錯因 " + esc(r.tag) + "</div>" : "";
+    return "<button type=\"button\" class=\"remedy-row\" data-jump=\"" + year + ":" + r.it.q + "\" data-jump-paper=\"" + paper + "\">" +
+      "<b>" + esc(r.it.sub) + "　" + esc(topicLabel(r.it.topic)) + "</b>" +
+      "<span>班 " + Math.round(r.rate * 100) + "%　全港 " + Math.round(r.hkRate * 100) + "%　低 " + Math.round((r.hkRate - r.rate) * 100) + "%　已入 " + r.vals.length + "</span>" +
+      tag + "</button>";
+  }).join("");
+  const copy = rows.length ? "<button type=\"button\" class=\"ghost\" data-remedy-copy=\"1\">複製</button>" : "";
+  return "<details class=\"class-remedy\"><summary class=\"sec-title\">補課清單</summary><p class=\"hint\">" + esc(head) + " " + copy + "</p>" +
+    (body || "") + "<p class=\"hint\">最多 6 題。已入分 ≥3，而且低過該題全港。撳題去評卷。</p></details>";
+}
+function heatShort(ax) {
+  const map = {
+    "a-alg": ["A代數", "A Alg"], "a-meas": ["A圖形", "A Fig"], "a-coord": ["A坐標", "A Coord"], "a-stat": ["A概率", "A Prob"],
+    "b-alg": ["B代數", "B Alg"], "b-shape": ["B圖形", "B Fig"], "b-coord": ["B坐標", "B Coord"], "b-stat": ["B概率", "B Prob"],
+    "m2-base": ["基礎", "Base"], "m2-trig": ["三角", "Trig"], "m2-diff": ["微分", "Diff"], "m2-int": ["積分", "Int"], "m2-alg": ["矩陣", "Mat"], "m2-vec": ["向量", "Vec"]
+  };
+  const pair = map[ax.id];
+  if (!pair) return axisLabel(ax.name);
+  return prefs.lang === "en" ? pair[1] : pair[0];
+}
+function heatHtml(people, paper) {
+  if (paper === "m1") return "";
+  const axes = axesFor(paper);
+  let cols;
+  if (prefs.classAxis) {
+    const ax = axes.find(function (a) { return a.id === prefs.classAxis; });
+    const topics = ax ? ax.topics.filter(function (t) { return !skipOldTopic(t) && paperHasTopic(paper, ax.part, t); }) : [];
+    cols = topics.map(function (t) {
+      return { label: topicLabel(t), title: topicLabel(t), axisId: ax.id, topic: t, part: ax.part };
+    });
+  }
+  if (!cols || !cols.length) {
+    cols = axes.map(function (ax) {
+      return { label: heatShort(ax), title: axisLabel(ax.name), axisId: ax.id };
+    });
+  }
+  const scored = people.map(function (name) {
+    const cells = cols.map(function (col) {
+      const pr = db.profiles[name];
+      const got = col.topic ? topicAbilityOf(pr, col.part, col.topic, paper) : axisScoreOf(pr, axes.find(function (a) { return a.id === col.axisId; }), paper);
+      return got && got.L != null ? got.L : null;
+    });
+    const known = cells.filter(function (v) { return v != null; });
+    const mean = known.length ? known.reduce(function (a, b) { return a + b; }, 0) / known.length : null;
+    return { name: name, cells: cells, mean: mean };
+  }).sort(function (a, b) {
+    return (a.mean == null ? 1 : 0) - (b.mean == null ? 1 : 0) || (a.mean || 0) - (b.mean || 0);
+  });
+  const head = "<tr><th class=\"sticky-col\">學生</th>" + cols.map(function (c) {
+    return "<th title=\"" + esc(c.title) + "\">" + esc(c.label) + "</th>";
+  }).join("") + "</tr>";
+  const body = scored.map(function (row) {
+    return "<tr><th class=\"sticky-col\">" + esc(row.name) + "</th>" + row.cells.map(function (v, i) {
+      const col = cols[i];
+      const cls = v == null ? "empty" : bandClass(v * 100);
+      const txt = v == null ? "—" : Math.round(v * 100);
+      return "<td><button type=\"button\" class=\"heat-cell " + cls + "\" data-heat-stu=\"" + esc(row.name) + "\" data-heat-axis=\"" + esc(col.axisId) + "\" title=\"" + esc(row.name + " " + col.title) + "\">" + txt + "</button></td>";
+    }).join("") + "</tr>";
+  }).join("");
+  const legend = "<p class=\"heat-legend\"><i class=\"lo\"></i> ≤40%　<i class=\"mid\"></i> 41–59%　<i class=\"hi\"></i> ≥60%　<i class=\"empty\"></i> 未夠分</p>";
+  return "<details class=\"class-heat\"><summary class=\"sec-title\">班內熱力</summary>" +
+    "<div class=\"heat-wrap\"><table class=\"data-table heat-table\"><thead>" + head + "</thead><tbody>" + body + "</tbody></table></div>" +
+    legend + "<p class=\"hint\">學生由弱至強。格內係" + (useScoreMetric() ? "得分率" : "掌握") + "。撳格去該學生能力頁的該軸。" +
+    (prefs.classAxis ? " 而家展開已選軸的課題。" : " 撳上面一軸，這裡改列該軸課題。") + "</p></details>";
+}
+
 function classChartsHtml(people, paper, year, statsHtml) {
   const misses = missRows(people, paper, year);
   const maxN = misses.reduce(function (m, r) { return Math.max(m, r.n); }, 1);
@@ -572,6 +711,7 @@ function classChartsHtml(people, paper, year, statsHtml) {
   const lvName = paper === "m2" ? "M2 等級" : paper === "m1" ? "M1 等級" : "必修等級";
   return "<div class=\"class-charts\"><div class=\"class-chart\"><h3>" + year + " 最多人錯</h3>" + missHtml + "</div>" +
     subRowsHtml(people, paper, year) +
+    remedyHtml(people, paper, year) +
     "<div class=\"class-chart\"><h3>分數分佈</h3>" + hist + (statsHtml || "") + "</div>" +
     "<div class=\"class-chart\"><h3>" + lvName + "</h3>" + strip + "</div>" +
     "<div class=\"class-chart\"><h3>掌握對分數</h3>" + scatter + "</div></div>";
@@ -640,9 +780,12 @@ function renderClassPage() {
     "<div class=\"stat\"><b>" + st.mid + "</b><span>已標題中位</span></div>" +
     "<div class=\"stat\"><b>" + (st.masteredPct == null ? "—" : st.masteredPct + "%") + "</b><span>已掌握％</span></div>" +
     (prefs.classMing !== false ? "<div class=\"stat\"><b>" + st.mingPeople + "</b><span>明返人數</span></div>" : "");
+  paintHkSpan();
   document.getElementById("classRadar").innerHTML = paper === "m1"
     ? "<p class=\"hint\">M1 未有課題表，下面只顯示分數同等級。</p>"
     : classRadarHtml(people, paper, cmpPeople);
+  const heat = document.getElementById("classHeat");
+  if (heat) heat.innerHTML = heatHtml(people, paper);
   if (paper === "m1") {
     document.getElementById("classAxes").innerHTML = "";
     document.getElementById("classTopics").innerHTML = "";
@@ -697,7 +840,7 @@ function renderClassPage() {
   if (paper !== "m1") document.getElementById("classTopics").innerHTML =
     "<div class=\"class-sw\"><div><b>強課題</b>" + topicTable(strong, "強課題未夠，或已出現在弱課題。") + "</div>" +
     "<div><b>弱課題</b>" + topicTable(weak, "弱課題未夠人標。") + "</div></div>" +
-    "<p class=\"hint\">入圍＝已標 ≥" + minN + " 題（" + eligible.length + "／" + people.length + "）。未做唔入平均。錯題只計唔識。掌握格的棒：右高全港，左低全港。每邊最多 10 個。</p>";
+    "<p class=\"hint\">入圍＝已標 ≥" + minN + " 題（" + eligible.length + "／" + people.length + "）。未做唔入平均。錯題只計唔識。全港係" + hkSpanLabel() + "。近 5 年少過 2 題的課題顯示 —。掌握格的棒：右高全港，左低全港。每邊最多 10 個。</p>";
   const axis = axisList.find(function (a) { return a.id === prefs.classAxis; });
   const drill = document.getElementById("classDrill");
   if (paper === "m1") drill.innerHTML = "";
@@ -1057,6 +1200,22 @@ function renderItemYear(focusSec) {
         prefs.classSubMin = !prefs.classSubMin;
         savePrefs();
         renderClassPage();
+        return;
+      }
+      if (e.target.closest("[data-remedy-copy]")) {
+        const text = remedyCopyText;
+        if (!text) return;
+        const done = function () { askBox({ notice: true, text: "已複製補課清單。" }); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(done);
+        else done();
+        return;
+      }
+      const jump = e.target.closest("[data-jump]");
+      if (jump) {
+        const parts = jump.dataset.jump.split(":");
+        const paper = jump.dataset.jumpPaper || classPaperId();
+        if (paper === "p2" && typeof jumpMc === "function") jumpMc(parts[0], parts[1]);
+        else if (typeof jumpToTrackerCell === "function") jumpToTrackerCell(paper, parts[0], parts[1]);
       }
     });
   }
@@ -1125,6 +1284,38 @@ function renderItemYear(focusSec) {
       jumpToTrackerCell("m2", parts[0], parts[1]);
     }, true);
   }
+  document.querySelectorAll(".hk-span").forEach(function (box) {
+    if (box.dataset.bound) return;
+    box.dataset.bound = "1";
+    box.addEventListener("click", function (e) {
+      const btn = e.target.closest("[data-hk-span]");
+      if (!btn) return;
+      prefs.hkSpan = btn.dataset.hkSpan === "5" ? "5" : "all";
+      savePrefs();
+      paintHkSpan();
+      if (currentView === "class") renderClassPage();
+      else if (currentView === "ability" && typeof renderWeak === "function") renderWeak();
+    });
+  });
+  const heatBox = document.getElementById("classHeat");
+  if (heatBox && !heatBox.dataset.bound) {
+    heatBox.dataset.bound = "1";
+    heatBox.addEventListener("click", function (e) {
+      const cell = e.target.closest("[data-heat-stu]");
+      if (!cell) return;
+      const name = cell.dataset.heatStu;
+      if (!db.profiles[name]) return;
+      currentProfile = name;
+      prefs.weakPaper = classPaperId();
+      const wp = document.getElementById("weakPaper");
+      if (wp) wp.value = prefs.weakPaper;
+      radarAxis = cell.dataset.heatAxis || "";
+      save();
+      savePrefs();
+      showView("ability");
+    });
+  }
+  try { paintHkSpan(); } catch (e) {}
   try {
     if (typeof currentView !== "undefined" && currentView === "ability" && typeof renderWeak === "function") renderWeak();
     if (typeof currentView !== "undefined" && currentView === "class" && typeof renderClassPage === "function") renderClassPage();
