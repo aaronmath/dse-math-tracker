@@ -434,3 +434,8 @@ td.opt3 .opt-b { color: #d6e4f8; }
 .heat-cell.empty, .heat-legend .empty { background: #f3efe6; color: #8a8178; }
 .heat-legend { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
 .heat-legend i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; }
+
+.span-row { display: inline-flex; align-items: center; gap: 8px; }
+.span-row[hidden] { display: none !important; }
+.seg.span button { height: 32px; padding: 0 12px; }
+.hk-span-note { font-size: 12px; color: var(--muted); white-space: nowrap; }

@@ -1,4 +1,5 @@
 function renderWeak() {
+  if (typeof paintHkSpan === "function") paintHkSpan();
   paintWeakChips();
   const wp = document.getElementById("weakPaper");
   if (wp && prefs.weakPaper && [...wp.options].some(o => o.value === prefs.weakPaper && !o.disabled)) wp.value = prefs.weakPaper;
@@ -125,6 +126,14 @@ function topicNextUnseen(paper, topic, limit) {
   });
   return out.slice(0, limit || 5);
 }
+function topicSpanLabel() {
+  return prefs.hkSpan === "5" && typeof hkSpanLabel === "function" ? hkSpanLabel() : "所有合計";
+}
+function inHkSpan(y) {
+  if (prefs.hkSpan !== "5" || typeof hkSpanYears !== "function") return true;
+  const ys = hkSpanYears();
+  return !ys || ys.indexOf(+y) >= 0;
+}
 function renderItemTopics() {
   const paper = document.getElementById("itemPaper").value;
   const wrap = document.getElementById("itemTopicBox");
@@ -132,12 +141,16 @@ function renderItemTopics() {
   const sum = document.getElementById("itemTopicSummary");
   if (!wrap || !box) return;
   paintItemP1TopicBtn();
-  wrap.open = false;
+  if (typeof paintHkSpan === "function") paintHkSpan();
+  if (wrap.dataset.paper !== paper) { wrap.open = false; wrap.dataset.paper = paper; }
   if (paper === "p1") {
     wrap.hidden = false;
-    if (sum) sum.textContent = "卷一課題表現（所有合計）";
+    if (sum) sum.textContent = "卷一課題表現（" + topicSpanLabel() + "）";
     const rows = sortTopicRows(window.P1_TOPICS && P1_TOPICS.freq || []).map(f => {
-      const items = p1Items().filter(x => p1PartOfSec(x.sec) === f.part && x.topic === f.topic);
+      const items = p1Items().filter(x => p1PartOfSec(x.sec) === f.part && x.topic === f.topic && inHkSpan(x.y));
+      const qs = {};
+      items.forEach(x => { qs[x.y + ":" + x.q] = 1; });
+      if (prefs.hkSpan === "5" && Object.keys(qs).length < 2) return { part: f.part, topic: f.topic, avg: null, n: Object.keys(qs).length, old: OLD_TOPICS.has(f.topic) };
       let hk = 0, m = 0, n = 0;
       items.forEach(x => {
         if (x.hk == null || x.hk === "" || !x.marks) return;
@@ -145,44 +158,48 @@ function renderItemTopics() {
       });
       if (!m) return null;
       return { part: f.part, topic: f.topic, avg: hk / m * 100, n: n, old: OLD_TOPICS.has(f.topic) };
-    }).filter(Boolean).sort((a, b) => b.avg - a.avg || a.part.localeCompare(b.part));
+    }).filter(Boolean).sort((a, b) => (b.avg == null ? -1 : b.avg) - (a.avg == null ? -1 : a.avg) || a.part.localeCompare(b.part));
     box.innerHTML = "<div style=\"overflow:auto\"><table class=\"data-table\"><thead><tr><th>部</th><th>課題</th><th>平均得分率</th><th>分部數</th></tr></thead><tbody>" +
-      rows.map(r => "<tr class=\"" + bandClass(r.avg) + "\"><td>" + sectionLabel(r.part) + "</td><td>" + esc(topicLabel(r.topic)) + (r.old ? "　<span class='sub'>舊課程</span>" : "") + "</td><td>" + Math.round(r.avg) + "%</td><td>" + r.n + "</td></tr>").join("") +
-      "</tbody></table></div><p class=\"hint\">按全港得分率（分數加權）由高至低。綠 ≥60%、黃 41–59%、紅 ≤40%。短表預設摺埋，可隨時打開（唔使開「顯示卷一課題」）。</p>";
+      rows.map(r => "<tr class=\"" + (r.avg == null ? "" : bandClass(r.avg)) + "\"><td>" + sectionLabel(r.part) + "</td><td>" + esc(topicLabel(r.topic)) + (r.old ? "　<span class='sub'>舊課程</span>" : "") + "</td><td>" + (r.avg == null ? "—" : Math.round(r.avg) + "%") + "</td><td>" + r.n + "</td></tr>").join("") +
+      "</tbody></table></div><p class=\"hint\">按全港得分率（分數加權）由高至低。綠 ≥60%、黃 41–59%、紅 ≤40%。近 5 年少過 2 題顯示 —。</p>";
     return;
   }
   if (paper === "m2") {
     wrap.hidden = false;
-    if (sum) sum.textContent = "M2 課題表現（所有合計）";
+    if (sum) sum.textContent = "M2 課題表現（" + topicSpanLabel() + "）";
     const rows = ((window.M2_TOPICS && M2_TOPICS.freq) || []).map(f => {
-      const items = m2Items().filter(x => x.topic === f.topic);
+      const items = m2Items().filter(x => x.topic === f.topic && inHkSpan(x.y));
+      const qs = {};
+      items.forEach(x => { qs[x.y + ":" + x.q] = 1; });
+      const ax = M2_AXES.find(a => a.topics.includes(f.topic));
+      if (prefs.hkSpan === "5" && Object.keys(qs).length < 2) return { part: ax ? axisLabel(ax.name) : "", topic: f.topic, avg: null, n: Object.keys(qs).length };
       let hk = 0, m = 0, n = 0;
       items.forEach(x => {
         if (x.hk == null || x.hk === "" || !x.marks) return;
         hk += Number(x.hk); m += x.marks; n++;
       });
       if (!m) return null;
-      const ax = M2_AXES.find(a => a.topics.includes(f.topic));
       return { part: ax ? axisLabel(ax.name) : "", topic: f.topic, avg: hk / m * 100, n: n };
-    }).filter(Boolean).sort((a, b) => b.avg - a.avg || a.topic.localeCompare(b.topic));
+    }).filter(Boolean).sort((a, b) => (b.avg == null ? -1 : b.avg) - (a.avg == null ? -1 : a.avg) || a.topic.localeCompare(b.topic));
     box.innerHTML = "<div style=\"overflow:auto\"><table class=\"data-table\"><thead><tr><th>軸</th><th>課題</th><th>平均得分率</th><th>分部數</th></tr></thead><tbody>" +
-      rows.map(r => "<tr class=\"" + bandClass(r.avg) + "\"><td>" + esc(r.part) + "</td><td>" + esc(topicLabel(r.topic)) + "</td><td>" + Math.round(r.avg) + "%</td><td>" + r.n + "</td></tr>").join("") +
-      "</tbody></table></div><p class=\"hint\">2012–2025 DSE，按全港得分率（分數加權）由高至低。綠 ≥60%、黃 41–59%、紅 ≤40%。樣本／練習唔入。</p>";
+      rows.map(r => "<tr class=\"" + (r.avg == null ? "" : bandClass(r.avg)) + "\"><td>" + esc(r.part) + "</td><td>" + esc(topicLabel(r.topic)) + "</td><td>" + (r.avg == null ? "—" : Math.round(r.avg) + "%") + "</td><td>" + r.n + "</td></tr>").join("") +
+      "</tbody></table></div><p class=\"hint\">按全港得分率（分數加權）由高至低。綠 ≥60%、黃 41–59%、紅 ≤40%。近 5 年少過 2 題顯示 —。樣本／練習唔入。</p>";
     return;
   }
   if (paper !== "p2") { wrap.hidden = true; box.innerHTML = ""; return; }
   wrap.hidden = false;
-  if (sum) sum.textContent = "卷二課題表現（所有合計）";
+  if (sum) sum.textContent = "卷二課題表現（" + topicSpanLabel() + "）";
   const rows = sortTopicRows(P2_TOPICS.freq || []).map(f => {
-    const items = (P2_TOPICS.items || []).filter(x => x.part === f.part && x.topic === f.topic);
+    const items = (P2_TOPICS.items || []).filter(x => x.part === f.part && x.topic === f.topic && inHkSpan(x.y));
+    if (prefs.hkSpan === "5" && items.length < 2) return { part: f.part, topic: f.topic, avg: null, n: items.length, old: OLD_TOPICS.has(f.topic) };
     const pcts = items.map(x => p2Hit(x.y, x.q)).filter(p => p != null);
     if (!pcts.length) return null;
     const avg = pcts.reduce((a, b) => a + b, 0) / pcts.length;
     return { part: f.part, topic: f.topic, avg: avg, n: pcts.length, old: OLD_TOPICS.has(f.topic) };
-  }).filter(Boolean).sort((a, b) => b.avg - a.avg || a.part.localeCompare(b.part));
+  }).filter(Boolean).sort((a, b) => (b.avg == null ? -1 : b.avg) - (a.avg == null ? -1 : a.avg) || a.part.localeCompare(b.part));
   box.innerHTML = "<div style=\"overflow:auto\"><table class=\"data-table\"><thead><tr><th>部</th><th>課題</th><th>平均命中率</th><th>題數</th></tr></thead><tbody>" +
-    rows.map(r => "<tr class=\"" + bandClass(r.avg) + "\"><td>" + sectionLabel(r.part) + "</td><td>" + esc(topicLabel(r.topic)) + (r.old ? "　<span class='sub'>舊課程</span>" : "") + "</td><td>" + Math.round(r.avg) + "%</td><td>" + r.n + "</td></tr>").join("") +
-    "</tbody></table></div><p class=\"hint\">按全港命中率由高至低。綠 ≥60%、黃 41–59%、紅 ≤40%。</p>";
+    rows.map(r => "<tr class=\"" + (r.avg == null ? "" : bandClass(r.avg)) + "\"><td>" + sectionLabel(r.part) + "</td><td>" + esc(topicLabel(r.topic)) + (r.old ? "　<span class='sub'>舊課程</span>" : "") + "</td><td>" + (r.avg == null ? "—" : Math.round(r.avg) + "%") + "</td><td>" + r.n + "</td></tr>").join("") +
+    "</tbody></table></div><p class=\"hint\">按全港命中率由高至低。綠 ≥60%、黃 41–59%、紅 ≤40%。近 5 年少過 2 題顯示 —。</p>";
 }
 
 const STRANDS = [

@@ -41,6 +41,7 @@ function paintHkSpan() {
   const on = prefs.hkSpan === "5" ? "5" : "all";
   const note = hkSpanLabel();
   document.querySelectorAll(".hk-span").forEach(function (box) {
+    box.hidden = !box.classList.contains("always") && !prefs.hkRef;
     box.querySelectorAll("[data-hk-span]").forEach(function (btn) {
       btn.classList.toggle("on", btn.dataset.hkSpan === on);
     });
@@ -1295,6 +1296,7 @@ function renderItemYear(focusSec) {
       paintHkSpan();
       if (currentView === "class") renderClassPage();
       else if (currentView === "ability" && typeof renderWeak === "function") renderWeak();
+      else if (currentView === "items" && typeof renderItemTopics === "function") renderItemTopics();
     });
   });
   const heatBox = document.getElementById("classHeat");
