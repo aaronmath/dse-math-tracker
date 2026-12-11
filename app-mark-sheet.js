@@ -365,7 +365,7 @@
     const watch = bits.filter(Boolean).join(" · ");
     const filters = [["3", "已掌握", " st3"], ["2", "一般", " st2"], ["1", "唔識", " st1"], ["0", "未做", " st0"]].map(([v, lab, cls]) => {
       return `<button type="button" class="mk-stf${cls}${mkUi.st === v ? " on" : ""}" data-mk-stf="${v}">${lab}</button>`;
-    }).join("") + `<button type="button" class="mk-stf stblank${mkUi.blank ? " on" : ""}" data-mk-blank="1">未入分</button>` + `<button type="button" class="mk-stf${mkUi.st === "" ? " on" : ""}" data-mk-stf="">全部</button>`;
+    }).join("") + `<button type="button" class="mk-stf stblank${mkUi.blank ? " on" : ""}" data-mk-blank="1">未入分</button>` + `<button type="button" class="mk-stf${mkUi.st === "" ? " on" : ""}" data-mk-stf="">全部</button>` + `<button type="button" class="ghost" data-mk-zero="1">未入當 0</button>`;
     box.innerHTML = `<section class="mc-analysis">
       <h3 class="sec-title">評卷</h3>
       <div class="mc-review mk-top">
@@ -613,6 +613,23 @@
         mkUi.blank = !mkUi.blank;
         clearChart();
         renderMarkSheet();
+        return;
+      }
+      const zero = e.target.closest("[data-mk-zero]");
+      if (zero) {
+        const paper = document.getElementById("timerPaper").value;
+        const year = +document.getElementById("timerYear").value;
+        const blanks = markItems(paper, year).filter(it => partVal(paper, year, it.q, it.sub) == null);
+        if (!blanks.length) {
+          askBox({ notice: true, text: "沒有未入分。" });
+          return;
+        }
+        askBox({ title: "未入當 0", text: "把 " + blanks.length + " 個未入分題寫成 0？已有分數不變。" }).then(ok => {
+          if (!ok) return;
+          pushUndo();
+          blanks.forEach(it => setPart(paper, year, it.q, it.sub, 0));
+          renderMarkSheet();
+        });
         return;
       }
       const sec = e.target.closest("[data-mk-sec]");
