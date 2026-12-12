@@ -448,3 +448,10 @@ td.opt3 .opt-b { color: #d6e4f8; }
 .note-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .note-tags { color: #8a5a3a; font-size: 12px; }
 .note-group-h { font-size: 12px; font-weight: 700; color: var(--muted); margin: 10px 0 2px; }
+
+.note-row { color: var(--ink); background: transparent; }
+.note-row b { color: var(--ink); display: flex; align-items: center; gap: 6px; }
+.note-diff { font-weight: 500; font-size: 11px; padding: 1px 6px; border-radius: 999px; }
+.note-filters { display: flex; gap: 6px; margin: 8px 0; }
+.freq-table .freq-axis { width: 168px; min-width: 168px; max-width: 168px; text-align: left; white-space: nowrap; padding-left: 8px; }
+.freq-table .freq-topic-m2 { left: 168px; }

@@ -455,7 +455,7 @@ function renderItemFreq() {
   const yIdx = allYears.map(function (_, i) { return i; }).reverse();
   const recentIdx = allYears.map(function (_, i) { return i; }).slice(-5);
   const metric = isMc ? "命中率" : "得分率";
-  const title = (paper === "p1" ? "卷一" : paper === "m2" ? "M2" : "卷二") + "課題頻率";
+  const title = paper === "p1" ? "卷一課題佔分" : paper === "m2" ? "M2 課題佔分" : "卷二課題題數";
   if (sum) sum.textContent = title;
   if (btn) {
     btn.textContent = prefs.mcFreqBand ? metric + "色階　開" : metric + "色階　關";
@@ -483,7 +483,9 @@ function renderItemFreq() {
   let rows = (pack.freq || []).slice();
   if (isMc && prefs.mcIncludeOld === false) rows = rows.filter(function (r) { return !OLD_TOPICS.has(r.topic); });
   if (typeof sortTopicRows === "function" && paper !== "m2") rows = sortTopicRows(rows);
-  const head = "<thead><tr><th class=\"sticky-col freq-part\">" + (paper === "m2" ? "軸" : "部分") + "</th><th class=\"sticky-col freq-topic\">課題</th>" +
+  const partCls = paper === "m2" ? "sticky-col freq-part freq-axis" : "sticky-col freq-part";
+  const topicCls = paper === "m2" ? "sticky-col freq-topic freq-topic-m2" : "sticky-col freq-topic";
+  const head = "<thead><tr><th class=\"" + partCls + "\">" + (paper === "m2" ? "軸" : "部分") + "</th><th class=\"" + topicCls + "\">課題</th>" +
     years.map(function (y) { return "<th>" + String(y).slice(2) + "</th>"; }).join("") + "<th class=\"freq-sum\">合計</th></tr></thead>";
   const bodyHtml = rows.map(function (r) {
     const topic = typeof topicLabel === "function" ? topicLabel(r.topic) : r.topic;
@@ -503,7 +505,7 @@ function renderItemFreq() {
       const rate = a && a.w ? a.s / a.w : null;
       return "<td class=\"" + bandClass(rate) + "\">" + n + "</td>";
     }).join("");
-    return "<tr><td class=\"sticky-col freq-part\">" + esc(part) + "</td><td class=\"sticky-col freq-topic" + rare + "\">" + esc(topic) + "</td>" + cells + "<td class=\"freq-sum\">" + r.total + "</td></tr>";
+    return "<tr><td class=\"" + partCls + "\">" + esc(part) + "</td><td class=\"" + topicCls + rare + "\">" + esc(topic) + "</td>" + cells + "<td class=\"freq-sum\">" + r.total + "</td></tr>";
   }).join("");
   const rareHint = isMc ? "近五年合計少於 3 題" : "近五年合計少於 6 分";
   body.innerHTML = "<div class=\"freq-scroll\"><table class=\"data-table freq-table\">" + head + "<tbody>" + bodyHtml + "</tbody></table></div>" +

@@ -151,7 +151,7 @@ function doUndo() {
 
 
 function loadPrefs() {
-  const d = { showCore: true, showM1: false, showM2: false, mcMarkOn: false, timerSound: false, weakBands: { hi: true, mid: true, lo: true }, weakStats: { 2: true, 1: true }, itemP1Topics: false, weakPaper: "p1", hkRef: true, includeOld: false, mcIncludeOld: true, mcFreqBand: false, cutKind: "core", cutStu: true, cutLv: { "5**": true, "5*": true, "5": true, "4": true, "3": true, "2": true }, weakMing: false, classPaper: "p1", classMing: true, classSel: "", classAxis: "", classYear: 2026, classCmp: "", classTopic: "", classPart: "", classLow: false, classSubGap: "all", classSubMin: false, hkSpan: "all", lang: "zh" };
+  const d = { showCore: true, showM1: false, showM2: false, mcMarkOn: false, timerSound: false, weakBands: { hi: true, mid: true, lo: true }, weakStats: { 2: true, 1: true }, itemP1Topics: false, weakPaper: "p1", hkRef: true, includeOld: false, mcIncludeOld: true, mcFreqBand: false, cutKind: "core", cutStu: true, cutLv: { "5**": true, "5*": true, "5": true, "4": true, "3": true, "2": true }, weakMing: false, classPaper: "p1", classMing: true, classSel: "", classAxis: "", classYear: 2026, classCmp: "", classTopic: "", classPart: "", classLow: false, classSubGap: "all", classSubMin: false, hkSpan: "all", lang: "zh", noteBands: { hi: true, mid: true, lo: true }, classBands: { hi: true, mid: true, lo: true } };
   try { return Object.assign(d, JSON.parse(localStorage.getItem(PREF_KEY) || "{}")); }
   catch { return d; }
 }
@@ -721,11 +721,25 @@ function notePreview(c) {
   if (t) return t.length > 48 ? t.slice(0, 48) + "…" : t;
   return (c.tags || []).map(tagName).join("、");
 }
+function noteHitPct(paper, y, q) {
+  if (paper === "p2") return p2Hit(y, q);
+  if (paper === "p1" && typeof p1HitPct === "function") return p1HitPct(y, q);
+  if (paper === "m2" && typeof m2HitPct === "function") return m2HitPct(y, q);
+  return null;
+}
 function renderNoteList() {
   const box = document.getElementById("noteList");
   const body = document.getElementById("noteListBody");
+  const filters = document.getElementById("noteFilters");
   if (!box || !body) return;
   const wasOpen = box.open;
+  if (!prefs.noteBands) prefs.noteBands = { hi: true, mid: true, lo: true };
+  if (filters) {
+    const labs = [["hi", "簡易"], ["mid", "中等"], ["lo", "困難"]];
+    filters.innerHTML = labs.map(function (pair) {
+      return "<button type=\"button\" class=\"chip " + pair[0] + (prefs.noteBands[pair[0]] ? " on" : "") + "\" data-note-band=\"" + pair[0] + "\">" + pair[1] + "</button>";
+    }).join("");
+  }
   const groups = {};
   const order = [];
   let hidden = 0;
@@ -734,6 +748,9 @@ function renderNoteList() {
       const c = getCell(currentPaper, y, q);
       if (!hasNote(c)) continue;
       if (!matchFilter(c)) { hidden++; continue; }
+      const pct = noteHitPct(currentPaper, y, q);
+      const band = bandOf(pct);
+      if (band && prefs.noteBands[band] === false) continue;
       const bits = cellTopicBits(currentPaper, y, q);
       const topic = bits.topic || "未分類";
       const key = (bits.part || "") + "\n" + topic;
@@ -742,9 +759,10 @@ function renderNoteList() {
       const line = String(c.note || "").trim().split("\n")[0];
       const preview = line.length > 48 ? line.slice(0, 48) + "…" : line;
       const dot = c.s === 3 ? "s3" : c.s === 2 ? "s2" : c.s === 1 ? "s1" : "s0";
+      const diff = bandLabel(pct);
       groups[key].rows.push(`<button type="button" class="note-row" data-jump="${y}:${q}" data-jump-paper="${currentPaper}">
         <i class="note-dot ${dot}"></i>
-        <span class="note-main"><b>${y} Q${q}</b>${tags ? `<span class="note-tags">${esc(tags)}</span>` : ""}${preview ? `<span class="note-text">${esc(preview)}</span>` : ""}</span></button>`);
+        <span class="note-main"><b>${y} Q${q}${diff ? `　<span class="note-diff ${bandClass(pct)}">${diff}</span>` : ""}</b>${tags ? `<span class="note-tags">${esc(tags)}</span>` : ""}${preview ? `<span class="note-text">${esc(preview)}</span>` : ""}</span></button>`);
     }
   }
   const total = order.reduce((n, k) => n + groups[k].rows.length, 0);
@@ -2994,6 +3012,14 @@ onId("batchDock", "click", e => {
   renderTracker();
 });
 onId("noteList", "click", e => {
+  const band = e.target.closest("[data-note-band]");
+  if (band) {
+    if (!prefs.noteBands) prefs.noteBands = { hi: true, mid: true, lo: true };
+    prefs.noteBands[band.dataset.noteBand] = !prefs.noteBands[band.dataset.noteBand];
+    savePrefs();
+    renderNoteList();
+    return;
+  }
   const jump = e.target.closest("[data-jump]");
   if (!jump) return;
   const [y, q] = jump.dataset.jump.split(":");

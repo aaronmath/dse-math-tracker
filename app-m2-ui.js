@@ -40,6 +40,18 @@ function axisHkFromItems(items, paper) {
 function paintHkSpan() {
   const on = prefs.hkSpan === "5" ? "5" : "all";
   const note = hkSpanLabel();
+  const classTopics = document.getElementById("classTopics");
+  if (classTopics && !classTopics.dataset.bandBound) {
+    classTopics.dataset.bandBound = "1";
+    classTopics.addEventListener("click", function (e) {
+      const btn = e.target.closest("[data-class-band]");
+      if (!btn) return;
+      if (!prefs.classBands) prefs.classBands = { hi: true, mid: true, lo: true };
+      prefs.classBands[btn.dataset.classBand] = !prefs.classBands[btn.dataset.classBand];
+      savePrefs();
+      renderClassPage();
+    });
+  }
   document.querySelectorAll(".hk-span").forEach(function (box) {
     box.hidden = !box.classList.contains("always") && !prefs.hkRef;
     box.querySelectorAll("[data-hk-span]").forEach(function (btn) {
@@ -821,11 +833,17 @@ function renderClassPage() {
       topicRows.push({ part: ax.part, topic: t, L: a.L, n: a.n, markedPeople: markedPeople, worst: worst, hk: hk });
     });
   });
-  const ranked = topicRows.slice().sort(function (a, b) { return a.L - b.L; });
+  if (!prefs.classBands) prefs.classBands = { hi: true, mid: true, lo: true };
+  const keepBand = function (x) {
+    if (x.hk == null) return true;
+    const b = bandOf(x.hk * 100);
+    return !b || prefs.classBands[b] !== false;
+  };
+  const ranked = topicRows.filter(keepBand).slice().sort(function (a, b) { return a.L - b.L; });
   const weak = ranked.slice(0, 10);
   const weakKey = {};
   weak.forEach(function (x) { weakKey[x.part + "\n" + x.topic] = 1; });
-  const strong = topicRows.slice().sort(function (a, b) { return b.L - a.L; }).filter(function (x) { return !weakKey[x.part + "\n" + x.topic]; }).slice(0, 10);
+  const strong = topicRows.filter(keepBand).slice().sort(function (a, b) { return b.L - a.L; }).filter(function (x) { return !weakKey[x.part + "\n" + x.topic]; }).slice(0, 10);
   const topicTable = function (list, empty) {
     if (!list.length) return "<p class=\"hint\">" + empty + "</p>";
     return "<div style=\"overflow:auto\"><table class=\"data-table\"><thead><tr><th>課題</th><th>" + (useScoreMetric() ? "班得分" : "班掌握") + "</th><th>全港得分</th><th>已標人數</th><th>最多人錯</th></tr></thead><tbody>" +
@@ -838,10 +856,16 @@ function renderClassPage() {
           "<td>" + (x.worst ? qJumpHtml(x.worst) : "—") + "</td></tr>";
       }).join("") + "</tbody></table></div>";
   };
-  if (paper !== "m1") document.getElementById("classTopics").innerHTML =
+  if (paper !== "m1") {
+    const labs = [["hi", "簡易"], ["mid", "中等"], ["lo", "困難"]];
+    const chips = "<div class=\"chip-row note-filters\">" + labs.map(function (pair) {
+      return "<button type=\"button\" class=\"chip " + pair[0] + (prefs.classBands[pair[0]] ? " on" : "") + "\" data-class-band=\"" + pair[0] + "\">" + pair[1] + "</button>";
+    }).join("") + "</div>";
+    document.getElementById("classTopics").innerHTML = chips +
     "<div class=\"class-sw\"><div><b>強課題</b>" + topicTable(strong, "強課題未夠，或已出現在弱課題。") + "</div>" +
     "<div><b>弱課題</b>" + topicTable(weak, "弱課題未夠人標。") + "</div></div>" +
-    "<p class=\"hint\">入圍＝已標 ≥" + minN + " 題（" + eligible.length + "／" + people.length + "）。未做唔入平均。錯題只計唔識。全港係" + hkSpanLabel() + "。近 5 年少過 2 題的課題顯示 —。掌握格的棒：右高全港，左低全港。每邊最多 10 個。</p>";
+    "<p class=\"hint\">入圍＝已標 ≥" + minN + " 題（" + eligible.length + "／" + people.length + "）。未做唔入平均。錯題只計唔識。全港係" + hkSpanLabel() + "。近 5 年少過 2 題的課題顯示 —。掌握格的棒：右高全港，左低全港。每邊最多 10 個。難度按全港得分率，無全港數的課題永遠顯示。</p>";
+  }
   const axis = axisList.find(function (a) { return a.id === prefs.classAxis; });
   const drill = document.getElementById("classDrill");
   if (paper === "m1") drill.innerHTML = "";
@@ -916,8 +940,8 @@ function renderClassPage() {
       const m2Lv = m2 == null ? "—" : estimateShort("m2", year, m2);
       return { n: n, p1: p1, p2: p2, m1: m1, m2: m2, cp: cp, coreLv: coreLv, m2Lv: m2Lv };
     });
-    const showM1Box = paper === "m1";
     const showM1Col = rows.some(function (r) { return r.m1 != null; });
+    const showM2Col = rows.some(function (r) { return r.m2 != null; });
     const p1s = rows.map(function (r) { return r.p1; }).filter(function (v) { return v != null; });
     const p2s = rows.map(function (r) { return r.p2; }).filter(function (v) { return v != null; });
     const m1s = rows.map(function (r) { return r.m1; }).filter(function (v) { return v != null; });
@@ -938,18 +962,18 @@ function renderClassPage() {
     const statsHtml = "<div class=\"stats tight\">" +
       box("卷一平均", p1Avg, p1Avg == null ? null : p1Avg / 105 * 100) +
       box("卷二平均", p2Avg, p2Avg == null ? null : p2Avg / 45 * 100) +
-      (showM1Box ? box("M1 平均", m1Avg, m1Avg) : "") +
-      box("M2 平均", m2Avg, m2Avg) +
+      (showM1Col ? box("M1 平均", m1Avg, m1Avg) : "") +
+      (showM2Col ? box("M2 平均", m2Avg, m2Avg) : "") +
       box(medLab, medianNums(sel), null) + "</div>" +
       "<p class=\"hint\">等級分佈：" + (lvLine || "—") + "。無分唔當 0。中位跟所選卷，雙數取中間兩人平均。</p>";
     const m1Lv = function (r) { return r.m1 == null ? "—" : estimateShort("m1", year, r.m1); };
     scoreEl.innerHTML = classChartsHtml(people, paper, year, statsHtml) +
       "<table class=\"data-table\"><thead><tr><th>學生</th><th>卷一</th><th>卷二</th><th>必修％</th><th>必修等級</th>" +
-      (showM1Col ? "<th>M1</th><th>M1等級</th>" : "") + "<th>M2</th><th>M2等級</th></tr></thead><tbody>" +
+      (showM1Col ? "<th>M1</th><th>M1等級</th>" : "") + (showM2Col ? "<th>M2</th><th>M2等級</th>" : "") + "</tr></thead><tbody>" +
       rows.map(function (r) {
         return "<tr><td>" + esc(r.n) + "</td><td>" + (r.p1 == null ? "—" : r.p1) + "</td><td>" + (r.p2 == null ? "—" : r.p2) + "</td><td class=\"" + (r.cp == null ? "" : bandClass(r.cp)) + "\">" + (r.cp == null ? "—" : Math.round(r.cp) + "%") + "</td><td>" + r.coreLv + "</td>" +
           (showM1Col ? "<td>" + (r.m1 == null ? "—" : r.m1) + "</td><td>" + m1Lv(r) + "</td>" : "") +
-          "<td>" + (r.m2 == null ? "—" : r.m2) + "</td><td>" + r.m2Lv + "</td></tr>";
+          (showM2Col ? "<td>" + (r.m2 == null ? "—" : r.m2) + "</td><td>" + r.m2Lv + "</td>" : "") + "</tr>";
       }).join("") + "</tbody></table>";
   }
   const roster = document.getElementById("classRoster");
