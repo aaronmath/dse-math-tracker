@@ -458,3 +458,13 @@ td.opt3 .opt-b { color: #d6e4f8; }
 
 #itemJumps { margin: 4px 0 12px; }
 #itemJumps .chip { height: 28px; }
+
+.note-diff.band-hi { background: #d7ebe3; color: #2c6b38; }
+.note-diff.band-mid { background: #f6e7c2; color: #8a6a12; }
+.note-diff.band-lo { background: #f3d6d0; color: #a33b2c; }
+#itemJumps .chip { opacity: 1; color: #1c1915; font-weight: 600; }
+#itemJumps .jump-part { background: #d7ebe3; border-color: #8fbfa8; }
+#itemJumps .jump-strand { background: #f3e6d4; border-color: #c4a882; }
+#itemJumps .jump-topic { background: #f6e7c2; border-color: #d4b86a; }
+#itemJumps .jump-freq { background: #d7e8ef; border-color: #8fb4c4; }
+#itemJumps .jump-year { background: #ece8e1; border-color: #c8c2b8; }
