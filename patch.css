@@ -468,3 +468,5 @@ td.opt3 .opt-b { color: #d6e4f8; }
 #itemJumps .jump-topic { background: #f6e7c2; border-color: #d4b86a; }
 #itemJumps .jump-freq { background: #d7e8ef; border-color: #8fb4c4; }
 #itemJumps .jump-year { background: #ece8e1; border-color: #c8c2b8; }
+
+.freq-box > summary { cursor: pointer; }

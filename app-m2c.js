@@ -364,6 +364,7 @@ if (itemJumps) itemJumps.addEventListener("click", function (e) {
   if (!el) return;
   if (el.tagName === "DETAILS") el.open = true;
   el.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (btn.dataset.itemJump === "freqBox") el.open = true;
 });
 try { renderStrandShare(); } catch (e) {}
 const strandBoxEl = document.getElementById("strandBox");
@@ -458,9 +459,11 @@ function renderItemFreq() {
   const sum = document.getElementById("freqSummary");
   const btn = document.getElementById("freqBandBtn");
   if (!box || !body) return;
+  const wasOpen = box.open;
   const pack = paper === "p1" ? window.P1_TOPICS : paper === "m2" ? window.M2_TOPICS : paper === "p2" ? window.P2_TOPICS : null;
   if (!pack || !pack.items) { box.hidden = true; body.innerHTML = ""; return; }
   box.hidden = false;
+  box.open = wasOpen;
   const isMc = paper === "p2";
   const allYears = pack.years || [];
   const years = allYears.slice().reverse();
