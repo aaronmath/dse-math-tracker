@@ -726,21 +726,37 @@ function renderNoteList() {
   const body = document.getElementById("noteListBody");
   if (!box || !body) return;
   const wasOpen = box.open;
-  const rows = [];
+  const groups = {};
+  const order = [];
+  let hidden = 0;
   for (const y of yearsDesc()) {
-    for (const q of visQs(y, allQs(currentPaper, y))) {
+    for (const q of allQs(currentPaper, y)) {
       const c = getCell(currentPaper, y, q);
-      if (!hasNote(c) || !matchFilter(c)) continue;
+      if (!hasNote(c)) continue;
+      if (!matchFilter(c)) { hidden++; continue; }
       const bits = cellTopicBits(currentPaper, y, q);
-      const topic = [bits.part, bits.topic].filter(Boolean).join("　");
-      rows.push(`<button type="button" class="note-row" data-jump="${y}:${q}" data-jump-paper="${currentPaper}">
-        <b>${y} Q${q}${topic ? "　" + esc(topic) : ""}</b>
-        <span>${esc(notePreview(c))}</span></button>`);
+      const topic = bits.topic || "未分類";
+      const key = (bits.part || "") + "\n" + topic;
+      if (!groups[key]) { groups[key] = { part: bits.part, topic, rows: [] }; order.push(key); }
+      const tags = (c.tags || []).map(tagName).filter(Boolean).join("、");
+      const line = String(c.note || "").trim().split("\n")[0];
+      const preview = line.length > 48 ? line.slice(0, 48) + "…" : line;
+      const dot = c.s === 3 ? "s3" : c.s === 2 ? "s2" : c.s === 1 ? "s1" : "s0";
+      groups[key].rows.push(`<button type="button" class="note-row" data-jump="${y}:${q}" data-jump-paper="${currentPaper}">
+        <i class="note-dot ${dot}"></i>
+        <span class="note-main"><b>${y} Q${q}</b>${tags ? `<span class="note-tags">${esc(tags)}</span>` : ""}${preview ? `<span class="note-text">${esc(preview)}</span>` : ""}</span></button>`);
     }
   }
-  box.hidden = !rows.length;
-  box.querySelector("summary").textContent = "筆記一覽　" + rows.length;
-  body.innerHTML = rows.join("");
+  const total = order.reduce((n, k) => n + groups[k].rows.length, 0);
+  const html = order.map(k => {
+    const g = groups[k];
+    const name = typeof topicLabel === "function" ? topicLabel(g.topic) : g.topic;
+    const label = [g.part ? sectionLabel(g.part) : "", name].filter(Boolean).join("　");
+    return `<div class="note-group"><div class="note-group-h">${esc(label)}　${g.rows.length}</div>${g.rows.join("")}</div>`;
+  }).join("");
+  box.hidden = !total && !hidden;
+  box.querySelector("summary").textContent = "筆記一覽　" + total + (hidden ? "　篩選隱藏 " + hidden : "");
+  body.innerHTML = html + (hidden ? `<p class="hint">篩選隱藏 ${hidden} 條</p>` : "");
   box.open = wasOpen;
 }
 function fillTopicFilter() {
@@ -1761,7 +1777,6 @@ function renderMc() {
     oldMc.classList.toggle("on-toggle", on);
     oldMc.hidden = isCE;
   }
-  document.getElementById("mcFreqBox").hidden = isCE;
   const now = document.getElementById("mcNowTopic");
   if (now) {
     const topicMode = !isCE && document.getElementById("mcMode").value === "topic";
@@ -1773,7 +1788,6 @@ function renderMc() {
   if (document.getElementById("mcMode").value !== "topic") fillMcQ();
   if (!isCE && document.getElementById("mcMode").value === "topic") renderMcTopic();
   else renderMcYear();
-  if (!isCE) renderMcFreq();
 }
 
 function p2Mean(year, from, to) {
@@ -3309,11 +3323,11 @@ document.getElementById("mcOldBtn").onclick = () => {
   document.getElementById("mcTopic").dataset.ready = "";
   renderMc();
 };
-const mcFreqBandBtn = document.getElementById("mcFreqBandBtn");
-if (mcFreqBandBtn) mcFreqBandBtn.onclick = () => {
+const freqBandBtn = document.getElementById("freqBandBtn");
+if (freqBandBtn) freqBandBtn.onclick = () => {
   prefs.mcFreqBand = !prefs.mcFreqBand;
   savePrefs();
-  renderMcFreq();
+  if (typeof renderItemFreq === "function") renderItemFreq();
 };
 document.getElementById("mcReset").onclick = () => {
   document.getElementById("mcSeries").value = "dse";

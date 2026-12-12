@@ -348,6 +348,7 @@ function renderStrandShare() {
 const _renderItemsStrand = renderItems;
 renderItems = function () {
   _renderItemsStrand();
+  if (typeof renderItemFreq === "function") renderItemFreq();
   renderStrandShare();
 };
 const itemPaperEl = document.getElementById("itemPaper");
@@ -437,3 +438,74 @@ function classEligible(pr, paper) {
     if (typeof currentView !== "undefined" && currentView === "items" && typeof renderItemTopics === "function") renderItemTopics();
   } catch (e) {}
 })();
+
+function renderItemFreq() {
+  const paper = document.getElementById("itemPaper").value;
+  const box = document.getElementById("freqBox");
+  const body = document.getElementById("freqBody");
+  const sum = document.getElementById("freqSummary");
+  const btn = document.getElementById("freqBandBtn");
+  if (!box || !body) return;
+  const pack = paper === "p1" ? window.P1_TOPICS : paper === "m2" ? window.M2_TOPICS : paper === "p2" ? window.P2_TOPICS : null;
+  if (!pack || !pack.freq) { box.hidden = true; body.innerHTML = ""; return; }
+  box.hidden = false;
+  const isMc = paper === "p2";
+  const allYears = pack.years || [];
+  const years = allYears.slice().reverse();
+  const yIdx = allYears.map(function (_, i) { return i; }).reverse();
+  const recentIdx = allYears.map(function (_, i) { return i; }).slice(-5);
+  const metric = isMc ? "命中率" : "得分率";
+  const title = (paper === "p1" ? "卷一" : paper === "m2" ? "M2" : "卷二") + "課題頻率";
+  if (sum) sum.textContent = title;
+  if (btn) {
+    btn.textContent = prefs.mcFreqBand ? metric + "色階　開" : metric + "色階　關";
+    btn.classList.toggle("on-toggle", !!prefs.mcFreqBand);
+  }
+  const yearRate = {};
+  if (prefs.mcFreqBand) {
+    const items = paper === "p1" ? p1Items() : paper === "m2" ? m2Items() : (pack.items || []);
+    items.forEach(function (x) {
+      let rate = null, w = 1, part = x.part || "";
+      if (isMc) rate = p2Hit(x.y, x.q);
+      else {
+        if (x.hk == null || x.hk === "" || !x.marks) return;
+        rate = Number(x.hk) / x.marks * 100;
+        w = x.marks;
+        part = paper === "p1" ? p1PartOfSec(x.sec) : "M2";
+      }
+      if (rate == null) return;
+      const k = part + "\n" + x.topic + "\n" + x.y;
+      const a = yearRate[k] || (yearRate[k] = { s: 0, w: 0 });
+      a.s += rate * w;
+      a.w += w;
+    });
+  }
+  let rows = (pack.freq || []).slice();
+  if (isMc && prefs.mcIncludeOld === false) rows = rows.filter(function (r) { return !OLD_TOPICS.has(r.topic); });
+  if (typeof sortTopicRows === "function" && paper !== "m2") rows = sortTopicRows(rows);
+  const head = "<thead><tr><th class=\"sticky-col freq-part\">" + (paper === "m2" ? "軸" : "部分") + "</th><th class=\"sticky-col freq-topic\">課題</th>" +
+    years.map(function (y) { return "<th>" + String(y).slice(2) + "</th>"; }).join("") + "<th class=\"freq-sum\">合計</th></tr></thead>";
+  const bodyHtml = rows.map(function (r) {
+    const topic = typeof topicLabel === "function" ? topicLabel(r.topic) : r.topic;
+    const recent = recentIdx.reduce(function (n, i) { return n + (r.years[i] || 0); }, 0);
+    const rare = recent < (isMc ? 3 : 6) ? " rare" : "";
+    let part = r.part;
+    if (paper === "m2") {
+      const ax = (window.M2_AXES || []).find(function (a) { return a.topics.includes(r.topic); });
+      part = ax ? (typeof axisLabel === "function" ? axisLabel(ax.name) : ax.name) : "";
+    } else if (typeof sectionLabel === "function") part = sectionLabel(part);
+    const cells = yIdx.map(function (i) {
+      const n = r.years[i] || 0;
+      if (!n) return "<td></td>";
+      if (!prefs.mcFreqBand) return "<td>" + n + "</td>";
+      const keyPart = paper === "m2" ? "M2" : r.part;
+      const a = yearRate[keyPart + "\n" + r.topic + "\n" + allYears[i]];
+      const rate = a && a.w ? a.s / a.w : null;
+      return "<td class=\"" + bandClass(rate) + "\">" + n + "</td>";
+    }).join("");
+    return "<tr><td class=\"sticky-col freq-part\">" + esc(part) + "</td><td class=\"sticky-col freq-topic" + rare + "\">" + esc(topic) + "</td>" + cells + "<td class=\"freq-sum\">" + r.total + "</td></tr>";
+  }).join("");
+  const rareHint = isMc ? "近五年合計少於 3 題" : "近五年合計少於 6 分";
+  body.innerHTML = "<div class=\"freq-scroll\"><table class=\"data-table freq-table\">" + head + "<tbody>" + bodyHtml + "</tbody></table></div>" +
+    "<p class=\"hint\">" + rareHint + "的課題底用淺灰，文字顏色不變。色階打開後，有數字的年份格按該年" + metric + "上色：綠 ≥60%、黃 41–59%、紅 ≤40%。空白不上色。數字是每年" + (isMc ? "題數" : "佔分") + "。</p>";
+}

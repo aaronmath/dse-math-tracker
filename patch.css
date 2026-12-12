@@ -439,3 +439,12 @@ td.opt3 .opt-b { color: #d6e4f8; }
 .span-row[hidden] { display: none !important; }
 .seg.span button { height: 32px; padding: 0 12px; }
 .hk-span-note { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+.note-row { display: flex; align-items: flex-start; gap: 8px; }
+.note-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex: none; background: #c8c2b8; }
+.note-dot.s3 { background: #6aa84f; }
+.note-dot.s2 { background: #d4a017; }
+.note-dot.s1 { background: #c45c4a; }
+.note-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.note-tags { color: #8a5a3a; font-size: 12px; }
+.note-group-h { font-size: 12px; font-weight: 700; color: var(--muted); margin: 10px 0 2px; }
