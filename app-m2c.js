@@ -480,7 +480,18 @@ function renderItemFreq() {
       a.w += w;
     });
   }
-  let rows = (pack.freq || []).slice();
+  const live = {};
+  const liveOrder = [];
+  const src = paper === "p1" ? p1Items() : paper === "m2" ? m2Items() : (pack.items || []);
+  src.forEach(function (x) {
+    const part = paper === "p1" ? p1PartOfSec(x.sec) : paper === "m2" ? "M2" : (x.part || "");
+    const k = part + "\n" + x.topic;
+    if (!live[k]) { live[k] = { part: part, topic: x.topic, years: allYears.map(function () { return 0; }), total: 0 }; liveOrder.push(k); }
+    const i = allYears.indexOf(x.y);
+    const n = isMc ? 1 : (Number(x.marks) || 0);
+    if (i >= 0) { live[k].years[i] += n; live[k].total += n; }
+  });
+  let rows = liveOrder.map(function (k) { return live[k]; });
   if (isMc && prefs.mcIncludeOld === false) rows = rows.filter(function (r) { return !OLD_TOPICS.has(r.topic); });
   if (typeof sortTopicRows === "function" && paper !== "m2") rows = sortTopicRows(rows);
   const partCls = paper === "m2" ? "sticky-col freq-part freq-axis" : "sticky-col freq-part";
