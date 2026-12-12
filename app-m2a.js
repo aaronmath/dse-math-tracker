@@ -257,11 +257,12 @@ function renderPaperSelect() {
   }).join("");
   const hb = document.getElementById("hitBtn");
   if (!hb) return;
-  const hitPaper = currentPaper === "p2" || currentPaper === "m2";
+  const hitPaper = currentPaper === "p2" || currentPaper === "m2" || currentPaper === "p1";
   hb.hidden = !hitPaper;
   if (hitPaper) {
-    const hide = currentPaper === "m2" ? "隱藏得分率" : "隱藏命中率";
-    const show = currentPaper === "m2" ? "顯示得分率" : "顯示命中率";
+    const scorePaper = currentPaper === "m2" || currentPaper === "p1";
+    const hide = scorePaper ? "隱藏得分率" : "隱藏命中率";
+    const show = scorePaper ? "顯示得分率" : "顯示命中率";
     hb.textContent = showHit ? hide : show;
     hb.classList.toggle("on-toggle", !!showHit);
   }

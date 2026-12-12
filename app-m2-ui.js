@@ -1061,7 +1061,7 @@ function cellHtml(y, q) {
   const sel = selected.has(y + ":" + q) ? "sel" : "";
   const dim = matchFilter(c) ? "" : "dim";
   const hit = showHit && !yearHitOff[y]
-    ? (currentPaper === "p2" ? p2Hit(y, q) : currentPaper === "m2" ? m2HitPct(y, q) : null)
+    ? (currentPaper === "p2" ? p2Hit(y, q) : currentPaper === "m2" ? m2HitPct(y, q) : currentPaper === "p1" ? p1HitPct(y, q) : null)
     : null;
   const b = bandOf(hit);
   const hitHtml = hit != null ? "<span class=\"hit " + b + "\">" + String(Math.round(hit)).padStart(2, "0") + "</span>" : "";
@@ -1080,7 +1080,8 @@ function cellHtml(y, q) {
 const _renderGrid = window.renderGrid;
 window.renderGrid = function () {
   if (typeof _renderGrid === "function") _renderGrid();
-  if (currentPaper !== "m2") return;
+  if (currentPaper !== "m2" && currentPaper !== "p1") return;
+  const show = "顯示得分率", hide = "隱藏得分率";
   document.querySelectorAll("#grid .year-block").forEach(function (block) {
     const head = block.querySelector(".year-head");
     if (!head || head.querySelector("[data-toggle-hit]")) return;
@@ -1088,7 +1089,7 @@ window.renderGrid = function () {
     const btn = document.createElement("button");
     btn.className = "ghost";
     btn.dataset.toggleHit = y;
-    btn.textContent = yearHitOff[y] ? "顯示得分率" : "隱藏得分率";
+    btn.textContent = yearHitOff[y] ? show : hide;
     head.appendChild(btn);
   });
 };

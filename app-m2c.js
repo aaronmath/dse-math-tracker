@@ -347,12 +347,24 @@ function renderStrandShare() {
 }
 const _renderItemsStrand = renderItems;
 renderItems = function () {
-  _renderItemsStrand();
-  if (typeof renderItemFreq === "function") renderItemFreq();
-  renderStrandShare();
+  const paper = document.getElementById("itemPaper").value;
+  const freq = document.getElementById("freqBox");
+  if (freq) freq.hidden = paper === "m1";
+  try { _renderItemsStrand(); } catch (e) { console.error(e); }
+  try { if (typeof renderItemFreq === "function") renderItemFreq(); } catch (e) { console.error(e); }
+  try { renderStrandShare(); } catch (e) { console.error(e); }
 };
 const itemPaperEl = document.getElementById("itemPaper");
 if (itemPaperEl) itemPaperEl.addEventListener("change", () => renderItems());
+const itemJumps = document.getElementById("itemJumps");
+if (itemJumps) itemJumps.addEventListener("click", function (e) {
+  const btn = e.target.closest("[data-item-jump]");
+  if (!btn) return;
+  const el = document.getElementById(btn.dataset.itemJump);
+  if (!el) return;
+  if (el.tagName === "DETAILS") el.open = true;
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+});
 try { renderStrandShare(); } catch (e) {}
 const strandBoxEl = document.getElementById("strandBox");
 if (strandBoxEl && !strandBoxEl.dataset.bound) {
@@ -446,16 +458,18 @@ function renderItemFreq() {
   const sum = document.getElementById("freqSummary");
   const btn = document.getElementById("freqBandBtn");
   if (!box || !body) return;
+  const wasOpen = box.open;
   const pack = paper === "p1" ? window.P1_TOPICS : paper === "m2" ? window.M2_TOPICS : paper === "p2" ? window.P2_TOPICS : null;
-  if (!pack || !pack.freq) { box.hidden = true; body.innerHTML = ""; return; }
+  if (!pack || !pack.items) { box.hidden = true; body.innerHTML = ""; return; }
   box.hidden = false;
+  box.open = wasOpen;
   const isMc = paper === "p2";
   const allYears = pack.years || [];
   const years = allYears.slice().reverse();
   const yIdx = allYears.map(function (_, i) { return i; }).reverse();
   const recentIdx = allYears.map(function (_, i) { return i; }).slice(-5);
   const metric = isMc ? "命中率" : "得分率";
-  const title = paper === "p1" ? "卷一課題佔分" : paper === "m2" ? "M2 課題佔分" : "卷二課題題數";
+  const title = paper === "p1" ? "卷一課題佔分及頻率" : paper === "m2" ? "M2 課題佔分及頻率" : "卷二課題題數";
   if (sum) sum.textContent = title;
   if (btn) {
     btn.textContent = prefs.mcFreqBand ? metric + "色階　開" : metric + "色階　關";
