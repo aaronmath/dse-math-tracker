@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css?v=20261108b" />
-  <link rel="stylesheet" href="./patch.css?v=20261212j" />
+  <link rel="stylesheet" href="./patch.css?v=20261212k" />
 </head>
 <body>
   <header>
@@ -77,7 +77,7 @@
           <select id="topicFilter"><option value="">全部課題</option></select>
         </label>
         <button type="button" class="ghost" id="clearFilters" hidden>顯示全部題</button>
-        <button type="button" class="ghost" id="hitBtn" hidden>顯示命中率</button>
+        <button type="button" class="ghost tog" id="hitBtn" hidden>顯示命中率</button>
       </div>
       <div class="toolbar batch-apply" id="batchBar">
         <span class="legend-inline">
@@ -112,9 +112,9 @@
             <option value="asc">遠→近</option>
           </select>
         </label>
-        <button type="button" class="ghost" id="mcUnseenBtn" hidden>只睇未做</button>
-        <button type="button" class="ghost" id="mcHideAnsBtn">隱藏答案</button>
-        <button type="button" class="ghost" id="mcOldBtn">含舊課程　開</button>
+        <button type="button" class="ghost tog" id="mcUnseenBtn" hidden>只睇未做</button>
+        <button type="button" class="ghost tog" id="mcHideAnsBtn">隱藏答案</button>
+        <button type="button" class="ghost tog" id="mcOldBtn">含舊課程　開</button>
         <button type="button" class="ghost" id="mcReset">重設</button>
         <span class="mc-now" id="mcNowTopic"></span>
       </div>
@@ -155,7 +155,7 @@
           <button type="button" data-metric="score">分數</button>
           <button type="button" data-metric="know">掌握</button>
         </div>
-        <button type="button" class="ghost" id="hkRefBtn">全港參照　開</button>
+        <button type="button" class="ghost tog" id="hkRefBtn">全港參照　開</button>
         <div class="span-row hk-span">
           <div class="seg span">
             <button type="button" class="on" data-hk-span="all">全部</button>
@@ -164,7 +164,7 @@
           <span class="hint hk-span-note">2012–2026</span>
         </div>
         <button type="button" class="ghost" id="sumBtn">強弱摘要</button>
-        <button type="button" class="ghost" id="oldSyllBtn">含舊課程　關</button>
+        <button type="button" class="ghost tog" id="oldSyllBtn">含舊課程　關</button>
       </div>
       <div class="radar-wrap">
         <div id="radarBox" class="radar-box"></div>
@@ -258,7 +258,7 @@
       </details>
       <details class="freq-box" id="freqBox" hidden>
         <summary class="sec-title" id="freqSummary">課題佔分</summary>
-        <div class="freq-tools"><button type="button" class="ghost" id="freqBandBtn">得分率色階　關</button></div>
+        <div class="freq-tools"><button type="button" class="ghost tog" id="freqBandBtn">得分率色階　關</button></div>
         <div id="freqBody"></div>
       </details>
       <div class="year-title-row">
@@ -280,7 +280,7 @@
             </select>
           </label>
           <div class="chip-row" id="cutLvChips"></div>
-          <button type="button" class="ghost" id="cutStuBtn">你的成績　開</button>
+          <button type="button" class="ghost tog" id="cutStuBtn">你的成績　開</button>
         </div>
         <div id="cutChart"></div>
       </div>
@@ -308,7 +308,7 @@
           <option value="m1">M1</option>
           <option value="m2">M2</option>
         </select>
-        <button type="button" class="ghost" id="classHkBtn">全港參照　開</button>
+        <button type="button" class="ghost tog" id="classHkBtn">全港參照　開</button>
         <div class="span-row hk-span">
           <div class="seg span">
             <button type="button" class="on" data-hk-span="all">全部</button>
@@ -316,8 +316,8 @@
           </div>
           <span class="hint hk-span-note">2012–2026</span>
         </div>
-        <button type="button" class="ghost" id="classOldBtn">含舊課程　關</button>
-        <button type="button" class="ghost" id="classMingBtn">明返人數　開</button>
+        <button type="button" class="ghost tog" id="classOldBtn">含舊課程　關</button>
+        <button type="button" class="ghost tog" id="classMingBtn">明返人數　開</button>
         <div class="seg metric" id="classMetric">
           <button type="button" data-metric="score">分數</button>
           <button type="button" data-metric="know">掌握</button>
@@ -399,7 +399,7 @@
       <div id="markSheet" hidden></div>
     </section>
   </main>
-  <footer>Powered by Chan Yiu Hei · 20261212j · <a id="offlineLink" hidden>離線版</a></footer>
+  <footer>Powered by Chan Yiu Hei · 20261212k · <a id="offlineLink" hidden>離線版</a></footer>
   <button type="button" id="toTop" class="to-top" hidden aria-label="回到頂">↑</button>
   <dialog id="askDlg">
     <div class="dlg">
@@ -507,25 +507,25 @@
   <script src="./vendor/jsqr.min.js"></script>
   <script src="./data/cutoffs.js?v=20261005a"></script>
   <script src="./data/p2-answers.js?v=20260930a"></script>
-  <script src="./data/p2-topics.js?v=20261212j"></script>
-  <script src="./data/p1-topics.js?v=20261212j"></script>
+  <script src="./data/p2-topics.js?v=20261212k"></script>
+  <script src="./data/p1-topics.js?v=20261212k"></script>
   <script src="./data/p1-q5-fix.js?v=20260930b"></script>
   <script src="./data/m2-y12-15.js?v=20260920m"></script>
   <script src="./data/m2-y16-19.js?v=20260920m"></script>
   <script src="./data/m2-y20-23.js?v=20261122a"></script>
   <script src="./data/m2-y24-26.js?v=20261122a"></script>
-  <script src="./data/m2-join.js?v=20261212j"></script>
+  <script src="./data/m2-join.js?v=20261212k"></script>
   <script src="./data/item-stats.js?v=20260930a"></script>
   <script src="./data/demo-jia.js?v=20261108b"></script>
-  <script src="./app.js?v=20261212j"></script>
-  <script src="./app-m2a.js?v=20261212j"></script>
+  <script src="./app.js?v=20261212k"></script>
+  <script src="./app-m2a.js?v=20261212k"></script>
   <script src="./app-m2b.js?v=20261108b"></script>
-  <script src="./app-m2c.js?v=20261212j"></script>
+  <script src="./app-m2c.js?v=20261212k"></script>
   <script src="./app-m2-fix.js?v=20260920m"></script>
   <script src="./app-patch.js?v=20261108b"></script>
-  <script src="./app-m2-ui.js?v=20261212j"></script>
+  <script src="./app-m2-ui.js?v=20261212k"></script>
   <script src="./app-mc-sheet.js?v=20261211a"></script>
-  <script src="./app-mark-sheet.js?v=20261212j"></script>
+  <script src="./app-mark-sheet.js?v=20261212k"></script>
   <script src="./app-qr-pack.js?v=20261108b"></script>
 </body>
 </html>
