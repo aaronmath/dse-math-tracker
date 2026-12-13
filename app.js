@@ -1776,11 +1776,22 @@ function paintMcToggles() {
   unBtn.textContent = mcUnseen ? "顯示全部" : "只睇未做";
   unBtn.classList.toggle("on-toggle", mcUnseen);
 }
+function paintMcMode() {
+  const sel = document.getElementById("mcMode");
+  const en = prefs.lang === "en";
+  const lab = { year: en ? "By Year" : "本年試題", topic: en ? "By topic" : "按課題" };
+  document.querySelectorAll("#mcModeSeg [data-mc-mode]").forEach(function (btn) {
+    btn.textContent = lab[btn.dataset.mcMode];
+    btn.classList.toggle("on", btn.dataset.mcMode === sel.value);
+  });
+}
 function renderMc() {
   const series = document.getElementById("mcSeries").value;
   const mode = document.getElementById("mcMode").value;
   const isCE = series === "ce";
-  document.getElementById("mcModeLab").hidden = isCE;
+  const seg = document.getElementById("mcModeSeg");
+  if (seg) seg.hidden = isCE;
+  paintMcMode();
   document.getElementById("mcTopicLab").hidden = isCE;
   if (isCE) document.getElementById("mcMode").value = "year";
   document.getElementById("mcYearLab").hidden = !isCE && document.getElementById("mcMode").value === "topic";
@@ -3340,6 +3351,13 @@ onId("mcSeries", "change", () => {
 });
 ["mcMode", "mcYear", "mcQ", "mcTopic", "mcOrder"].forEach(id => {
   document.getElementById(id).addEventListener("change", renderMc);
+});
+const mcModeSeg = document.getElementById("mcModeSeg");
+if (mcModeSeg) mcModeSeg.addEventListener("click", function (e) {
+  const btn = e.target.closest("[data-mc-mode]");
+  if (!btn) return;
+  document.getElementById("mcMode").value = btn.dataset.mcMode;
+  renderMc();
 });
 setClick("mcHideAnsBtn", () => { mcHideAns = !mcHideAns; renderMc(); });
 setClick("mcUnseenBtn", () => { mcUnseen = !mcUnseen; renderMc(); });

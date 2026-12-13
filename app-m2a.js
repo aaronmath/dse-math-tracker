@@ -76,6 +76,7 @@ function bindLang() {
     prefs.lang = btn.dataset.lang === "en" ? "en" : "zh";
     savePrefs();
     paintLang();
+    if (typeof paintMcMode === "function") paintMcMode();
     if (typeof showView === "function") showView(currentView || "tracker");
   });
   paintLang();
