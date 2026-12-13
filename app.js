@@ -1900,14 +1900,14 @@ function renderItemYear(focusSec) {
     (groups[g] = groups[g] || []).push(p);
   });
   const order = paper === "p1" ? ["甲一", "甲二", "乙"] : ["甲", "乙"];
-  const showT = paper === "p1" && !!prefs.itemP1Topics;
+  const showT = (paper === "p1" || paper === "m2") && !!prefs.itemP1Topics;
   let html = "";
   order.forEach(g => {
     const list = groups[g] || [];
     html += `<div class="year-block" id="item-sec-${g}"><div class="year-head"><b>${sectionLabel(g)}</b></div>
       <table class="data-table"><thead><tr><th>題</th><th>滿分</th><th>平均分</th>${showT ? "<th>課題</th>" : ""}</tr></thead><tbody>`;
     list.forEach(p => {
-      const topic = showT ? p1TopicForSub(year, p.q) : "";
+      const topic = showT ? (paper === "m2" && typeof m2TopicLine === "function" ? m2TopicLine(year, qLead(p.q)) : p1TopicForSub(year, p.q)) : "";
       html += `<tr class="${bandClass(p.pct)}"><td>${esc(normQLabel(p.q))}</td><td>${p.full}</td><td>${p.mean == null ? "-" : fmt1(p.mean)}</td>${showT ? `<td>${esc(topic)}</td>` : ""}</tr>`;
     });
     html += `</tbody></table></div>`;
@@ -1922,9 +1922,9 @@ function paintItemP1TopicBtn() {
   const btn = document.getElementById("itemP1TopicBtn");
   if (!btn) return;
   const paper = document.getElementById("itemPaper").value;
-  btn.hidden = paper !== "p1";
+  btn.hidden = paper !== "p1" && paper !== "m2";
   const on = !!prefs.itemP1Topics;
-  btn.textContent = on ? "顯示卷一課題　開" : "顯示卷一課題　關";
+  btn.textContent = on ? "課題　開" : "課題　關";
   btn.classList.toggle("on-toggle", on);
 }
 function renderItemTopics() {

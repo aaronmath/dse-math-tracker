@@ -509,11 +509,16 @@ function renderItemFreq() {
   let rows = liveOrder.map(function (k) { return live[k]; });
   if (isMc && prefs.mcIncludeOld === false) rows = rows.filter(function (r) { return !OLD_TOPICS.has(r.topic); });
   if (typeof sortTopicRows === "function" && paper !== "m2") rows = sortTopicRows(rows);
-  const partCls = paper === "m2" ? "sticky-col freq-part freq-axis" : "sticky-col freq-part";
-  const topicCls = paper === "m2" ? "sticky-col freq-topic freq-topic-m2" : "sticky-col freq-topic";
-  const head = "<thead><tr><th class=\"" + partCls + "\">" + (paper === "m2" ? "軸" : "部分") + "</th><th class=\"" + topicCls + "\">課題</th>" +
+  if (paper === "m2") {
+    const order = (window.M2_TOPIC_ORDER || []);
+    rows.sort(function (a, b) { return order.indexOf(a.topic) - order.indexOf(b.topic); });
+  }
+  const partCls = "sticky-col freq-part";
+  const topicCls = paper === "m2" ? "sticky-col freq-topic freq-topic-only" : "sticky-col freq-topic";
+  const head = "<thead><tr>" + (paper === "m2" ? "" : "<th class=\"" + partCls + "\">部分</th>") + "<th class=\"" + topicCls + "\">課題</th>" +
     years.map(function (y) { return "<th>" + String(y).slice(2) + "</th>"; }).join("") + "<th class=\"freq-sum\">合計</th></tr></thead>";
-  const bodyHtml = rows.map(function (r) {
+  const span = years.length + (paper === "m2" ? 2 : 3);
+  const bodyHtml = rows.map(function (r, idx) {
     const topic = typeof topicLabel === "function" ? topicLabel(r.topic) : r.topic;
     const recent = recentIdx.reduce(function (n, i) { return n + (r.years[i] || 0); }, 0);
     const rare = recent < (isMc ? 3 : 6) ? " rare" : "";
@@ -531,7 +536,18 @@ function renderItemFreq() {
       const rate = a && a.w ? a.s / a.w : null;
       return "<td class=\"" + bandClass(rate) + "\">" + n + "</td>";
     }).join("");
-    return "<tr><td class=\"" + partCls + "\">" + esc(part) + "</td><td class=\"" + topicCls + rare + "\">" + esc(topic) + "</td>" + cells + "<td class=\"freq-sum\">" + r.total + "</td></tr>";
+    let group = "";
+    if (paper === "m2") {
+      const axOf = function (topic) {
+        const ax = (window.M2_AXES || []).find(function (a) { return a.topics.includes(topic); });
+        return ax ? (typeof axisLabel === "function" ? axisLabel(ax.name) : ax.name) : "";
+      };
+      const name = axOf(r.topic);
+      const prevName = idx ? axOf(rows[idx - 1].topic) : "";
+      if (name && name !== prevName) group = "<tr class=\"freq-axis-row\"><td colspan=\"" + span + "\">" + esc(name) + "</td></tr>";
+    }
+    const partCell = paper === "m2" ? "" : "<td class=\"" + partCls + "\">" + esc(part) + "</td>";
+    return group + "<tr>" + partCell + "<td class=\"" + topicCls + rare + "\">" + esc(topic) + "</td>" + cells + "<td class=\"freq-sum\">" + r.total + "</td></tr>";
   }).join("");
   const rareHint = isMc ? "近五年合計少於 3 題" : "近五年合計少於 6 分";
   body.innerHTML = "<div class=\"freq-scroll\"><table class=\"data-table freq-table\">" + head + "<tbody>" + bodyHtml + "</tbody></table></div>" +

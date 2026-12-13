@@ -470,3 +470,13 @@ td.opt3 .opt-b { color: #d6e4f8; }
 #itemJumps .jump-year { background: #ece8e1; border-color: #c8c2b8; }
 
 .freq-box > summary { cursor: pointer; }
+
+.year-title-row { display: flex; align-items: center; gap: 10px; }
+.year-title-row .sec-title { margin: 0; }
+#itemP1TopicBtn { opacity: 1; color: #1c1915; font-weight: 600; background: #f6e7c2; border-color: #d4b86a; }
+#itemP1TopicBtn.on-toggle { background: #2f5d50; color: #fff; border-color: transparent; }
+.freq-axis-row td { background: #f3e6d4; color: #1c1915; font-weight: 700; text-align: left; padding: 6px 8px; }
+.freq-table .freq-topic-only { left: 0; width: 148px; min-width: 148px; max-width: 148px; }
+@media (max-width: 720px) {
+  .freq-table .freq-topic-only { width: 100px; min-width: 100px; max-width: 100px; }
+}
