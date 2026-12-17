@@ -235,7 +235,6 @@
         <button type="button" class="chip jump-strand" data-item-jump="strandBox">範疇</button>
         <button type="button" class="chip jump-topic" data-item-jump="itemTopicBox">課題表現</button>
         <button type="button" class="chip jump-freq" data-item-jump="freqBox">佔分</button>
-        <button type="button" class="chip jump-scatter" data-item-jump="scatterBox">難度與佔分</button>
         <button type="button" class="chip jump-year" data-item-jump="itemYearHead">單年</button>
       </div>
       <h3 class="sec-title" id="itemMultiHead">多年分部對比</h3>
@@ -259,21 +258,14 @@
         </div>
         <div id="itemTopics"></div>
       </details>
+      <details id="scatterBox" hidden>
+        <summary class="sec-title" id="scatterSummary">課題難度與佔分</summary>
+        <div id="scatterBody"></div>
+      </details>
       <details class="freq-box" id="freqBox" hidden>
         <summary class="sec-title" id="freqSummary">課題佔分</summary>
         <div class="freq-tools"><button type="button" class="ghost tog" id="freqBandBtn">得分率色階　關</button></div>
         <div id="freqBody"></div>
-      </details>
-      <details id="scatterBox" hidden>
-        <summary class="sec-title" id="scatterSummary">課題難度與佔分</summary>
-        <div class="span-row hk-span always">
-          <div class="seg span">
-            <button type="button" class="on" data-hk-span="all">全部</button>
-            <button type="button" data-hk-span="5">近 5 年</button>
-          </div>
-          <span class="hint hk-span-note">2012–2026</span>
-        </div>
-        <div id="scatterBody"></div>
       </details>
       <div class="year-title-row">
         <h3 class="sec-title" id="itemYearHead">單年</h3>

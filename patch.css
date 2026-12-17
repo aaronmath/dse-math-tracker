@@ -499,3 +499,9 @@ button.tog.on-toggle { background: #2f5d50; color: #fff; border-color: transpare
 .scatter-note { margin: 6px 0 0; }
 
 #scatterBox > summary { cursor: pointer; font-weight: 700; font-size: 15px; }
+
+.scatter-quad { font-weight: 700; font-size: 12px; fill: #1c1915; }
+.scatter-dot { cursor: pointer; }
+.scatter-dot.on { stroke: #1c1915; stroke-width: 2; }
+.scatter-trend-h { margin: 10px 0 4px; font-size: 14px; }
+.scatter-svg.trend { min-width: 520px; }
