@@ -1982,7 +1982,7 @@ function renderItems() {
   const ySel = document.getElementById("itemYear");
   if (!itemYearFilled) {
     ySel.innerHTML = YEARS.slice().reverse().map(y => `<option value="${y}">${y}</option>`).join("");
-    ySel.value = "2025";
+    ySel.value = String(YEARS[YEARS.length - 1]);
     itemYearFilled = true;
   }
   renderItemMulti();

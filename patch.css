@@ -497,3 +497,5 @@ button.tog.on-toggle { background: #2f5d50; color: #fff; border-color: transpare
 .scatter-svg text { font-size: 11px; fill: #1c1915; }
 .scatter-quad { fill: #8a8178; font-size: 11px; }
 .scatter-note { margin: 6px 0 0; }
+
+#scatterBox > summary { cursor: pointer; font-weight: 700; font-size: 15px; }

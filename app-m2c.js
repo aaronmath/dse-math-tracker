@@ -367,6 +367,20 @@ if (itemJumps) itemJumps.addEventListener("click", function (e) {
   el.scrollIntoView({ behavior: "smooth", block: "start" });
   if (btn.dataset.itemJump === "freqBox") el.open = true;
 });
+const scatterBody = document.getElementById("scatterBody");
+if (scatterBody && !scatterBody.dataset.bound) {
+  scatterBody.dataset.bound = "1";
+  scatterBody.addEventListener("click", function (e) {
+    const dot = e.target.closest(".scatter-dot");
+    const pick = document.getElementById("scatterPick");
+    if (!dot || !pick) return;
+    const name = typeof topicLabel === "function" ? topicLabel(dot.dataset.topic) : dot.dataset.topic;
+    const same = pick.dataset.topic === dot.dataset.topic;
+    if (same) { pick.textContent = "撳圓點顯示課題、得分率和佔分。"; pick.dataset.topic = ""; return; }
+    pick.dataset.topic = dot.dataset.topic;
+    pick.textContent = name + "　" + dot.dataset.avg + "%　" + dot.dataset.weight + " " + dot.dataset.unit;
+  });
+}
 try { renderStrandShare(); } catch (e) {}
 const strandBoxEl = document.getElementById("strandBox");
 if (strandBoxEl && !strandBoxEl.dataset.bound) {
@@ -508,11 +522,11 @@ function renderScatter() {
   const dots = rows.map(function (r) {
     const x = xOf(r.avg), y = yOf(r.weight);
     const name = typeof topicLabel === "function" ? topicLabel(r.topic) : r.topic;
-    const tip = name + " " + Math.round(r.avg) + "% · " + r.weight + unit;
+    const radius = 5 + 9 * r.weight / maxW;
     const label = labelSet[r.topic]
-      ? "<text x=\"" + (x + 8) + "\" y=\"" + (y - 6) + "\">" + esc(name) + "</text>"
+      ? "<text x=\"" + (x + radius + 3) + "\" y=\"" + (y - 6) + "\">" + esc(name) + "</text>"
       : "";
-    return "<circle cx=\"" + x.toFixed(1) + "\" cy=\"" + y.toFixed(1) + "\" r=\"6\" fill=\"" + color(r.avg) + "\"><title>" + esc(tip) + "</title></circle>" + label;
+    return "<circle class=\"scatter-dot\" data-topic=\"" + esc(r.topic) + "\" data-avg=\"" + Math.round(r.avg) + "\" data-weight=\"" + r.weight + "\" data-unit=\"" + unit + "\" cx=\"" + x.toFixed(1) + "\" cy=\"" + y.toFixed(1) + "\" r=\"" + radius.toFixed(1) + "\" fill=\"" + color(r.avg) + "\"></circle>" + label;
   }).join("");
   const grid = [0, 25, 50, 75, 100].map(function (v) {
     return "<line x1=\"" + xOf(v) + "\" y1=\"" + T + "\" x2=\"" + xOf(v) + "\" y2=\"" + (H - B) + "\" stroke=\"#efe8dc\" />" +
@@ -535,7 +549,8 @@ function renderScatter() {
     const name = typeof topicLabel === "function" ? topicLabel(r.topic) : r.topic;
     return name + " " + Math.round(r.avg) + "%";
   }).join("、");
-  body.innerHTML = svg + "<p class=\"scatter-note hint\">最值得溫：" + esc(top) + "。點的顏色：綠 ≥60%、黃 41–59%、紅 ≤40%。少於 2 題不出。懸停可見課題和數字。</p>";
+  body.innerHTML = svg + "<p class=\"scatter-pick hint\" id=\"scatterPick\">撳圓點顯示課題、得分率和佔分。</p>" +
+    "<p class=\"scatter-note hint\">最值得溫：" + esc(top) + "。圓點越大越常考。顏色：綠 ≥60%、黃 41–59%、紅 ≤40%。少於 2 題不出。</p>";
 }
 function renderItemFreq() {
   const paper = document.getElementById("itemPaper").value;
