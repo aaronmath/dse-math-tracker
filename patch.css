@@ -490,3 +490,10 @@ button.tog.on-toggle { background: #2f5d50; color: #fff; border-color: transpare
 #weakStatChips .chip.s2 { background: #f6e7c2; color: #8a6a12; border-color: #d4b86a; }
 #weakStatChips .chip.s1 { background: #f3d6d0; color: #a33b2c; border-color: #e0a090; }
 #weakStatChips .chip.ming { background: #d7ebe3; color: #2c6b38; border-color: #8fbfa8; }
+
+#itemJumps .jump-scatter { background: #f3d6d0; border-color: #e0a090; }
+.scatter-wrap { overflow-x: auto; }
+.scatter-svg { width: 100%; min-width: 520px; height: auto; }
+.scatter-svg text { font-size: 11px; fill: #1c1915; }
+.scatter-quad { fill: #8a8178; font-size: 11px; }
+.scatter-note { margin: 6px 0 0; }

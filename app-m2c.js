@@ -352,6 +352,7 @@ renderItems = function () {
   if (freq) freq.hidden = paper === "m1";
   try { _renderItemsStrand(); } catch (e) { console.error(e); }
   try { if (typeof renderItemFreq === "function") renderItemFreq(); } catch (e) { console.error(e); }
+  try { if (typeof renderScatter === "function") renderScatter(); } catch (e) { console.error(e); }
   try { renderStrandShare(); } catch (e) { console.error(e); }
 };
 const itemPaperEl = document.getElementById("itemPaper");
@@ -452,6 +453,90 @@ function classEligible(pr, paper) {
   } catch (e) {}
 })();
 
+
+function scatterRows(paper) {
+  const by = {};
+  if (paper === "p2") {
+    (window.P2_TOPICS && P2_TOPICS.items || []).forEach(function (x) {
+      if (!inHkSpan(x.y)) return;
+      const rate = p2Hit(x.y, x.q);
+      if (rate == null) return;
+      const a = by[x.topic] || (by[x.topic] = { topic: x.topic, part: x.part || "", w: 0, s: 0, n: 0 });
+      a.w += 1; a.s += rate; a.n += 1;
+    });
+  } else {
+    const items = paper === "m2" ? m2Items() : p1Items();
+    items.forEach(function (x) {
+      if (!inHkSpan(x.y) || x.hk == null || x.hk === "" || !x.marks) return;
+      const a = by[x.topic] || (by[x.topic] = { topic: x.topic, part: x.part || x.sec || "", w: 0, s: 0, n: 0 });
+      a.w += Number(x.marks) || 0;
+      a.s += Number(x.hk) / x.marks * 100 * (Number(x.marks) || 0);
+      a.n += 1;
+    });
+  }
+  return Object.keys(by).map(function (k) {
+    const a = by[k];
+    return { topic: a.topic, part: a.part, avg: a.w ? a.s / a.w : null, weight: a.w, n: a.n };
+  }).filter(function (r) { return r.avg != null && r.n >= 2; });
+}
+function renderScatter() {
+  const paper = document.getElementById("itemPaper").value;
+  const box = document.getElementById("scatterBox");
+  const body = document.getElementById("scatterBody");
+  const sum = document.getElementById("scatterSummary");
+  if (!box || !body) return;
+  if (paper === "m1") { box.hidden = true; body.innerHTML = ""; return; }
+  box.hidden = false;
+  if (typeof paintHkSpan === "function") paintHkSpan();
+  const title = paper === "p1" ? "卷一課題難度與佔分" : paper === "m2" ? "M2 課題難度與佔分" : "卷二課題難度與題數";
+  if (sum) sum.textContent = title;
+  const rows = scatterRows(paper);
+  if (!rows.length) { body.innerHTML = "<p class=\"hint\">資料不足。</p>"; return; }
+  const unit = paper === "p2" ? "題" : "分";
+  const maxW = Math.max.apply(null, rows.map(function (r) { return r.weight; }));
+  const yMax = Math.ceil(maxW / 10) * 10 || 10;
+  const W = 640, H = 380, L = 52, R = 16, T = 18, B = 36;
+  const xOf = function (v) { return L + v / 100 * (W - L - R); };
+  const yOf = function (v) { return T + (1 - v / yMax) * (H - T - B); };
+  const color = function (avg) {
+    const b = bandOf(avg);
+    return b === "hi" ? "#2c6b38" : b === "lo" ? "#a33b2c" : "#8a6a12";
+  };
+  const priority = rows.slice().sort(function (a, b) { return (b.weight * (100 - b.avg)) - (a.weight * (100 - a.avg)); }).slice(0, 5);
+  const labelSet = {};
+  priority.forEach(function (r) { labelSet[r.topic] = 1; });
+  const dots = rows.map(function (r) {
+    const x = xOf(r.avg), y = yOf(r.weight);
+    const name = typeof topicLabel === "function" ? topicLabel(r.topic) : r.topic;
+    const tip = name + " " + Math.round(r.avg) + "% · " + r.weight + unit;
+    const label = labelSet[r.topic]
+      ? "<text x=\"" + (x + 8) + "\" y=\"" + (y - 6) + "\">" + esc(name) + "</text>"
+      : "";
+    return "<circle cx=\"" + x.toFixed(1) + "\" cy=\"" + y.toFixed(1) + "\" r=\"6\" fill=\"" + color(r.avg) + "\"><title>" + esc(tip) + "</title></circle>" + label;
+  }).join("");
+  const grid = [0, 25, 50, 75, 100].map(function (v) {
+    return "<line x1=\"" + xOf(v) + "\" y1=\"" + T + "\" x2=\"" + xOf(v) + "\" y2=\"" + (H - B) + "\" stroke=\"#efe8dc\" />" +
+      "<text x=\"" + xOf(v) + "\" y=\"" + (H - 14) + "\" text-anchor=\"middle\">" + v + "</text>";
+  }).join("");
+  const yTicks = [0, yMax / 2, yMax].map(function (v) {
+    return "<text x=\"" + (L - 8) + "\" y=\"" + (yOf(v) + 4) + "\" text-anchor=\"end\">" + Math.round(v) + "</text>";
+  }).join("");
+  const mid = "<line x1=\"" + xOf(50) + "\" y1=\"" + T + "\" x2=\"" + xOf(50) + "\" y2=\"" + (H - B) + "\" stroke=\"#c8c2b8\" stroke-dasharray=\"4 3\" />";
+  const quads = "<text class=\"scatter-quad\" x=\"" + (L + 8) + "\" y=\"" + (T + 16) + "\">常考難</text>" +
+    "<text class=\"scatter-quad\" x=\"" + (W - R - 8) + "\" y=\"" + (T + 16) + "\" text-anchor=\"end\">常考易</text>" +
+    "<text class=\"scatter-quad\" x=\"" + (L + 8) + "\" y=\"" + (H - B - 8) + "\">少考難</text>" +
+    "<text class=\"scatter-quad\" x=\"" + (W - R - 8) + "\" y=\"" + (H - B - 8) + "\" text-anchor=\"end\">少考易</text>";
+  const svg = "<div class=\"scatter-wrap\"><svg class=\"scatter-svg\" viewBox=\"0 0 " + W + " " + H + "\">" +
+    grid + mid + yTicks + quads + dots +
+    "<text x=\"" + ((L + W - R) / 2) + "\" y=\"" + (H - 2) + "\" text-anchor=\"middle\">得分率 %</text>" +
+    "<text x=\"14\" y=\"" + ((T + H - B) / 2) + "\" text-anchor=\"middle\" transform=\"rotate(-90 14 " + ((T + H - B) / 2) + ")\">" + (paper === "p2" ? "題數" : "合計佔分") + "</text>" +
+    "</svg></div>";
+  const top = priority.slice(0, 3).map(function (r) {
+    const name = typeof topicLabel === "function" ? topicLabel(r.topic) : r.topic;
+    return name + " " + Math.round(r.avg) + "%";
+  }).join("、");
+  body.innerHTML = svg + "<p class=\"scatter-note hint\">最值得溫：" + esc(top) + "。點的顏色：綠 ≥60%、黃 41–59%、紅 ≤40%。少於 2 題不出。懸停可見課題和數字。</p>";
+}
 function renderItemFreq() {
   const paper = document.getElementById("itemPaper").value;
   const box = document.getElementById("freqBox");

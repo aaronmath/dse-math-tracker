@@ -1321,7 +1321,11 @@ function renderItemYear(focusSec) {
       paintHkSpan();
       if (currentView === "class") renderClassPage();
       else if (currentView === "ability" && typeof renderWeak === "function") renderWeak();
-      else if (currentView === "items" && typeof renderItemTopics === "function") renderItemTopics();
+      else if (currentView === "items") {
+        if (typeof renderItemTopics === "function") renderItemTopics();
+        if (typeof renderScatter === "function") renderScatter();
+        if (typeof renderItemFreq === "function") renderItemFreq();
+      }
     });
   });
   const heatBox = document.getElementById("classHeat");
